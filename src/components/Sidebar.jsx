@@ -1,0 +1,118 @@
+
+import { NavLink, useNavigate } from "react-router-dom";
+
+import {
+  LayoutDashboard,
+  BookOpen,
+  ClipboardCheck,
+  ChartNoAxesCombined,
+  FileText,
+  GraduationCap,
+  LogOut,
+} from "lucide-react";
+
+const menuItems = [
+  { name: "Overview", mobileName: "Home", path: "/dashboard", icon: LayoutDashboard },
+  { name: "My Lectures", mobileName: "Lectures", path: "/lectures", icon: BookOpen },
+  { name: "Attendance", mobileName: "Attend", path: "/attendance", icon: ClipboardCheck },
+  { name: "Analytics", mobileName: "Insights", path: "/analytics", icon: ChartNoAxesCombined },
+  { name: "Reports", mobileName: "Reports", path: "/reports", icon: FileText },
+];
+
+function Sidebar() {
+  const navigate = useNavigate();
+
+  return (
+    <>
+    <aside className="hidden h-screen w-64 shrink-0 flex-col bg-slate-950 text-white lg:flex">
+      {/* Logo */}
+      <div className="flex h-20 items-center gap-3 border-b border-slate-800 px-6">
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600">
+          <GraduationCap size={24} />
+        </div>
+
+        <div>
+          <h1 className="text-lg font-bold">
+            Lecture<span className="text-blue-400">IQ</span>
+          </h1>
+          <p className="text-xs text-slate-400">Smart Monitoring</p>
+        </div>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 space-y-2 px-4 py-6">
+        <p className="mb-4 px-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+          Main Menu
+        </p>
+
+        {menuItems.map((item) => {
+          const Icon = item.icon;
+
+          return (
+            <NavLink
+              key={item.name}
+              to={item.path}
+              className={({ isActive }) =>
+                `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition ${
+                  isActive
+                    ? "bg-blue-600 text-white shadow-lg shadow-blue-900/30"
+                    : "text-slate-400 hover:bg-slate-800 hover:text-white"
+                }`
+              }
+            >
+              <Icon size={20} />
+              <span>{item.name}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      {/* Teacher Profile */}
+      <div className="border-t border-slate-800 p-4">
+        <div className="mb-4 flex items-center gap-3 rounded-lg bg-slate-900 p-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-500 font-bold">
+            T
+          </div>
+
+          <div>
+            <p className="text-sm font-semibold">Teacher</p>
+            <p className="text-xs text-slate-400">Faculty Account</p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => navigate("/login")}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:bg-slate-800 hover:text-white"
+        >
+          <LogOut size={18} />
+          <span>Logout</span>
+        </button>
+      </div>
+    </aside>
+
+      <nav className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-50 grid grid-cols-5 border-t border-slate-200 bg-white px-1 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] lg:hidden">
+        {menuItems.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.name}
+              to={item.path}
+              className={({ isActive }) =>
+                `flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-0.5 text-[10px] font-semibold leading-3 ${
+                  isActive ? "bg-blue-50 text-blue-700" : "text-slate-500 hover:bg-slate-50"
+                }`
+              }
+              title={item.name}
+            >
+              <Icon size={19} className="shrink-0" />
+              <span className="w-full whitespace-normal text-center">{item.mobileName}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+    </>
+  );
+}
+
+export default Sidebar;

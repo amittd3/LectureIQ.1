@@ -1,0 +1,215 @@
+
+@import "tailwindcss";
+
+:root {
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1e293b;
+  background: #f8fafc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+  line-height: 1.5;
+}
+
+.app-shell {
+  background-image:
+    radial-gradient(ellipse at 8% 0%, rgb(59 130 246 / 7%), transparent 32%),
+    radial-gradient(ellipse at 92% 18%, rgb(99 102 241 / 5%), transparent 28%);
+}
+
+.mobile-bottom-nav {
+  height: calc(68px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.bg-blue-600 {
+  background-image: linear-gradient(135deg, #3b82f6, #4f46e5);
+}
+
+[class~="bg-white"][class~="border-slate-200"][class~="rounded-xl"],
+[class~="bg-white"][class~="border-slate-200"][class~="rounded-2xl"] {
+  border-radius: 1.25rem;
+  box-shadow: 0 8px 28px rgb(15 23 42 / 6%);
+}
+
+input,
+select {
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+input:focus,
+select:focus {
+  border-color: #3b82f6;
+  outline: none;
+  box-shadow: 0 0 0 3px rgb(59 130 246 / 15%);
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 3px solid rgb(59 130 246 / 55%);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1023px) {
+  .mobile-main {
+    padding-bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+}
+
+button,
+input,
+select {
+  font: inherit;
+}
+
+html.dark {
+  color-scheme: dark;
+  background-color: #050505;
+}
+
+.dark body,
+.dark .bg-slate-50 {
+  background-color: #050505;
+  color: #f5f5f5;
+}
+
+.dark .app-shell {
+  background-color: #050505;
+  background-image:
+    radial-gradient(ellipse at 8% 0%, rgb(59 59 59 / 22%), transparent 32%),
+    radial-gradient(ellipse at 92% 18%, rgb(38 38 38 / 16%), transparent 28%);
+}
+
+.dark .bg-white {
+  background-color: #111111;
+}
+
+.dark [class~="bg-white/90"] {
+  background-color: rgb(8 8 8 / 94%);
+}
+
+.dark [class~="bg-white"][class~="border-slate-200"][class~="rounded-xl"],
+.dark [class~="bg-white"][class~="border-slate-200"][class~="rounded-2xl"] {
+  border-color: #292929;
+  box-shadow: 0 10px 32px rgb(0 0 0 / 40%);
+}
+
+.dark .bg-slate-100 {
+  background-color: #1b1b1b;
+}
+
+.dark .bg-slate-900 {
+  background-color: #090909;
+}
+
+.dark .bg-slate-950 {
+  background-color: #000000;
+}
+
+.dark .text-slate-900,
+.dark .text-slate-800 {
+  color: #f5f5f5;
+}
+
+.dark .text-slate-700 {
+  color: #e5e5e5;
+}
+
+.dark .text-slate-600 {
+  color: #c4c4c4;
+}
+
+.dark .text-slate-500,
+.dark .text-slate-400 {
+  color: #a3a3a3;
+}
+
+.dark .bg-blue-50 {
+  background-color: #171717;
+}
+
+.dark .text-blue-700 {
+  color: #93c5fd;
+}
+
+.dark .border-slate-300 {
+  border-color: #3a3a3a;
+}
+
+.dark .border-slate-200,
+.dark .border-slate-100 {
+  border-color: #292929;
+}
+
+.dark [class~="hover:bg-slate-50"]:hover,
+.dark [class~="hover:bg-slate-100"]:hover {
+  background-color: #202020;
+}
+
+.dark input,
+.dark select {
+  color: #f5f5f5;
+}
+
+.dark input::placeholder {
+  color: #8a8a8a;
+}
+
+.dark .recharts-cartesian-grid line {
+  stroke: #2a2a2a;
+}
+
+.dark .recharts-cartesian-axis-tick-value {
+  fill: #a3a3a3;
+}
+
+.dark .recharts-default-tooltip {
+  background-color: #141414 !important;
+  border-color: #333333 !important;
+  color: #f5f5f5 !important;
+}
+
+.dark .mobile-bottom-nav {
+  background-color: #090909;
+}
+
+button:not(:disabled),
+a[href],
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:not(:disabled):active,
+a[href]:active,
+[role="button"]:active {
+  animation: click-feedback 220ms ease-out;
+}
+
+@keyframes click-feedback {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(0.94);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:not(:disabled):active,
+  a[href]:active,
+  [role="button"]:active {
+    animation: none;
+  }
+}
