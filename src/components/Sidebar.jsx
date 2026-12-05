@@ -11,6 +11,7 @@ import {
   GraduationCap,
   LogOut,
 } from "lucide-react";
+import useTeacherProfile from "./useTeacherProfile";
 
 const menuItems = [
   { name: "Overview", mobileName: "Home", path: "/dashboard", icon: LayoutDashboard },
@@ -23,6 +24,8 @@ const menuItems = [
 
 function Sidebar() {
   const navigate = useNavigate();
+  const { profile } = useTeacherProfile();
+  const initials = profile.name.trim().charAt(0).toUpperCase() || "T";
 
   return (
     <>
@@ -73,12 +76,12 @@ function Sidebar() {
       <div className="border-t border-white/10 p-4">
         <div className="mb-4 flex items-center gap-3 rounded-xl border border-white/5 bg-white/5 p-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-500 font-bold">
-            T
+            {initials}
           </div>
 
           <div>
-            <p className="text-sm font-semibold">Teacher</p>
-            <p className="text-xs text-slate-400">Faculty Account</p>
+            <p className="max-w-36 truncate text-sm font-semibold">{profile.name}</p>
+            <p className="max-w-36 truncate text-xs text-slate-400">{profile.role}</p>
           </div>
         </div>
 

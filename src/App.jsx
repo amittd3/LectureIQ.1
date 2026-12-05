@@ -19,6 +19,7 @@ import Analytics from "./pages/Analytics";
 import Reports from "./pages/Reports";
 import Login from "./pages/Login";
 import ThemeProvider from "./components/ThemeProvider";
+import TeacherProfileProvider from "./components/TeacherProfileProvider";
 
 function AppLayout() {
   const location = useLocation();
@@ -70,12 +71,14 @@ function AppLayout() {
 function App() {
   return (
     <ThemeProvider>
-      <HashRouter>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route path="*" element={<AppLayout />} />
-        </Routes>
-      </HashRouter>
+      <TeacherProfileProvider>
+        <HashRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="*" element={<AppLayout />} />
+          </Routes>
+        </HashRouter>
+      </TeacherProfileProvider>
     </ThemeProvider>
   );
 }

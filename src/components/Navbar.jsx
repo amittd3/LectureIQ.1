@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
-import { Search, Bell, ChevronDown, Moon, Sun, BookOpen, CheckCheck, LogOut, X } from "lucide-react";
+import { Search, Bell, ChevronDown, Moon, Sun, BookOpen, CheckCheck, LogOut, X, UserRoundPen } from "lucide-react";
 import useTheme from "./useTheme";
+import useTeacherProfile from "./useTeacherProfile";
 
 const initialNotifications = [
   { id: "attendance", title: "Attendance needs review", detail: "Check absent and late students.", path: "/attendance", read: false },
@@ -11,14 +13,17 @@ const initialNotifications = [
 
 function Navbar({ title }) {
   const { theme, toggleTheme } = useTheme();
+  const { profile, updateProfile } = useTeacherProfile();
   const navigate = useNavigate();
   const controlsRef = useRef(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [notifications, setNotifications] = useState(initialNotifications);
   const unreadCount = notifications.filter((notification) => !notification.read).length;
+  const initials = profile.name.trim().charAt(0).toUpperCase() || "T";
 
   useEffect(() => {
     const handleEscape = (event) => {
@@ -26,6 +31,7 @@ function Navbar({ title }) {
         setSearchOpen(false);
         setNotificationsOpen(false);
         setProfileOpen(false);
+        setProfileEditorOpen(false);
       }
     };
     const closeOutside = (event) => {
@@ -49,6 +55,17 @@ function Navbar({ title }) {
     setSearchOpen(false);
   };
 
+  const handleProfileSave = (event) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    updateProfile({
+      name: formData.get("name").trim(),
+      email: formData.get("email").trim(),
+      role: formData.get("role").trim(),
+    });
+    setProfileEditorOpen(false);
+  };
+
   const searchForm = (className = "") => (
     <form onSubmit={handleSearch} className={`flex items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 ${className}`}>
       <Search size={18} className="shrink-0 text-slate-400" />
@@ -67,6 +84,7 @@ function Navbar({ title }) {
   );
 
   return (
+    <>
     <header className="app-navbar sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-3 shadow-sm backdrop-blur-xl sm:h-20 sm:px-5 md:px-8">
       <div className="min-w-0">
         <h1 className="truncate text-base font-bold text-slate-800 sm:text-xl">{title}</h1>
@@ -161,19 +179,29 @@ function Navbar({ title }) {
             aria-expanded={profileOpen}
             className="flex items-center gap-2 rounded-xl p-1 transition hover:bg-slate-100 sm:gap-3"
           >
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700 sm:h-10 sm:w-10">T</span>
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-blue-100 font-bold text-blue-700 sm:h-10 sm:w-10">{initials}</span>
             <span className="hidden text-left sm:block">
-              <span className="block text-sm font-semibold text-slate-800">Teacher</span>
-              <span className="block text-xs text-slate-500">Faculty</span>
+              <span className="block max-w-28 truncate text-sm font-semibold text-slate-800">{profile.name}</span>
+              <span className="block max-w-28 truncate text-xs text-slate-500">{profile.role}</span>
             </span>
             <ChevronDown size={16} className="hidden text-slate-500 sm:block" />
           </button>
           {profileOpen && (
             <div className="motion-popover absolute right-0 top-full z-50 mt-3 w-56 rounded-2xl border border-slate-200 bg-white p-2 shadow-xl">
               <div className="border-b border-slate-100 px-3 py-2">
-                <p className="text-sm font-semibold text-slate-800">Teacher account</p>
-                <p className="text-xs text-slate-500">Faculty workspace</p>
+                <p className="text-sm font-semibold text-slate-800">{profile.name}</p>
+                <p className="break-all text-xs text-slate-500">{profile.email}</p>
               </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen(false);
+                  setProfileEditorOpen(true);
+                }}
+                className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-slate-700 transition hover:bg-slate-50"
+              >
+                <UserRoundPen size={16} /> Edit teacher profile
+              </button>
               <button
                 type="button"
                 onClick={() => navigate("/lectures")}
@@ -193,6 +221,45 @@ function Navbar({ title }) {
         </div>
       </div>
     </header>
+      {profileEditorOpen && createPortal(
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setProfileEditorOpen(false);
+          }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="teacher-profile-title"
+            className="motion-dialog my-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
+          >
+            <h2 id="teacher-profile-title" className="text-xl font-bold text-slate-800">Edit teacher profile</h2>
+            <p className="mt-1 text-sm text-slate-500">Update how your profile appears in this browser.</p>
+            <form onSubmit={handleProfileSave} className="mt-5 space-y-4">
+              <label className="block text-sm font-semibold text-slate-700">
+                Display name
+                <input name="name" required maxLength={80} defaultValue={profile.name} autoComplete="name" className="mt-2 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal" />
+              </label>
+              <label className="block text-sm font-semibold text-slate-700">
+                Email address
+                <input name="email" type="email" required maxLength={120} defaultValue={profile.email} autoComplete="email" className="mt-2 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal" />
+              </label>
+              <label className="block text-sm font-semibold text-slate-700">
+                Role or department
+                <input name="role" required maxLength={80} defaultValue={profile.role} autoComplete="organization-title" className="mt-2 h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm font-normal" />
+              </label>
+              <p className="text-xs leading-5 text-slate-500">Profile changes are saved only in this browser. This demo does not update a school account.</p>
+              <div className="flex flex-col-reverse gap-3 pt-1 sm:flex-row sm:justify-end">
+                <button type="button" onClick={() => setProfileEditorOpen(false)} className="min-h-11 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">Cancel</button>
+                <button type="submit" className="min-h-11 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700">Save profile</button>
+              </div>
+            </form>
+          </section>
+        </div>,
+        document.body
+      )}
+    </>
   );
 }
 
