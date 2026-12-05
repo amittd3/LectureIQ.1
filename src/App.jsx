@@ -47,33 +47,17 @@ function AppLayout() {
 
         {/* Page Content */}
         <main className="mobile-main min-w-0 flex-1 overflow-y-auto p-4 pb-24 md:p-8 md:pb-8">
-
-          <Routes>
-            <Route
-              path="/dashboard"
-              element={<Dashboard />}
-            />
-
-            <Route
-              path="/lectures"
-              element={<Lectures />}
-            />
-
-            <Route
-              path="/live-lecture"
-              element={<LiveLecture />}
-            />
-            <Route path="/attendance" element={<Attendance />} />
-            <Route path="/analytics" element={<Analytics />} />
-            <Route path="/reports" element={<Reports />} />
-
-            {/* Redirect unknown routes to Dashboard */}
-            <Route
-              path="*"
-              element={<Navigate to="/dashboard" replace />}
-            />
-          </Routes>
-
+          <div key={`${location.pathname}${location.search}`} className="page-transition">
+            <Routes>
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/lectures" element={<Lectures />} />
+              <Route path="/live-lecture" element={<LiveLecture />} />
+              <Route path="/attendance" element={<Attendance />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/reports" element={<Reports />} />
+              <Route path="*" element={<Navigate to="/dashboard" replace />} />
+            </Routes>
+          </div>
         </main>
       </div>
     </div>

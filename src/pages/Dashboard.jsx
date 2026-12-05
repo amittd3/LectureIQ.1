@@ -1,5 +1,5 @@
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   BookOpen,
@@ -12,6 +12,9 @@ import {
   ChevronRight,
   QrCode,
   ArrowRight,
+  CalendarPlus,
+  ClipboardCheck,
+  ChartNoAxesCombined,
 } from "lucide-react";
 
 import {
@@ -25,21 +28,18 @@ import {
 } from "recharts";
 
 import StatCard from "../components/StatCard";
+import { attendanceRecords, initialLectures } from "../data/demoRecords";
 
-// Sample weekly lecture data
-const weeklyActivity = [
-  { day: "Mon", lectures: 5 },
-  { day: "Tue", lectures: 4 },
-  { day: "Wed", lectures: 6 },
-  { day: "Thu", lectures: 3 },
-  { day: "Fri", lectures: 5 },
-  { day: "Sat", lectures: 2 },
-];
-
-function getWeekRange(offset) {
-  const start = new Date();
+function getWeekStart(offset, today) {
+  const start = new Date(today);
+  start.setHours(0, 0, 0, 0);
   const daysSinceMonday = (start.getDay() + 6) % 7;
   start.setDate(start.getDate() - daysSinceMonday + offset * 7);
+  return start;
+}
+
+function getWeekRange(offset, today) {
+  const start = getWeekStart(offset, today);
   const end = new Date(start);
   end.setDate(start.getDate() + 6);
 
@@ -48,65 +48,92 @@ function getWeekRange(offset) {
   return `${formatDate(start)} - ${formatDate(end)}, ${end.getFullYear()}`;
 }
 
-// Sample lecture schedule
-const lectures = [
-  {
-    subject: "Data Structures",
-    time: "09:00 AM - 10:00 AM",
-    room: "Room 201",
-    status: "Completed",
-  },
-  {
-    subject: "Web Technology",
-    time: "10:00 AM - 11:00 AM",
-    room: "Room 105",
-    status: "Completed",
-  },
-  {
-    subject: "Database Management",
-    time: "11:30 AM - 12:30 PM",
-    room: "Room 302",
-    status: "Upcoming",
-  },
-  {
-    subject: "Operating Systems",
-    time: "02:00 PM - 03:00 PM",
-    room: "Room 204",
-    status: "Upcoming",
-  },
-];
+function parseLectureDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  date.setHours(0, 0, 0, 0);
+  return date;
+}
 
-// Sample alerts
-const alerts = [
-  {
-    title: "Lecture Delay Detected",
-    message: "Web Technology lecture started late.",
-    time: "Today, 10:12 AM",
-    type: "warning",
-  },
-  {
-    title: "Attendance Updated",
-    message: "Data Structures attendance recorded.",
-    time: "Today, 09:55 AM",
-    type: "success",
-  },
-  {
-    title: "Upcoming Lecture",
-    message: "Database Management starts at 11:30 AM.",
-    time: "Today, 11:00 AM",
-    type: "info",
-  },
-];
+function parseStartTime(value) {
+  const match = value.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)/i);
+  if (!match) return 0;
+  const hour = Number(match[1]) % 12 + (match[3].toUpperCase() === "PM" ? 12 : 0);
+  return hour * 60 + Number(match[2]);
+}
 
 function Dashboard() {
   const [weekOffset, setWeekOffset] = useState(0);
-  const chartData = weeklyActivity.map((item, index) => {
-    const direction = Math.sign(weekOffset);
-    const variation =
-      weekOffset === 0 ? 0 : ((Math.abs(weekOffset) + index) % 3) - 1;
+  const [now] = useState(() => new Date());
+  const [lectures, setLectures] = useState(() => {
+    const savedLectures = window.localStorage.getItem("lectureiq-lectures");
+    return savedLectures ? JSON.parse(savedLectures) : initialLectures;
+  });
+  useEffect(() => {
+    const refreshLectures = () => {
+      const savedLectures = window.localStorage.getItem("lectureiq-lectures");
+      setLectures(savedLectures ? JSON.parse(savedLectures) : initialLectures);
+    };
+    window.addEventListener("storage", refreshLectures);
+    return () => window.removeEventListener("storage", refreshLectures);
+  }, []);
+
+  const completedCount = lectures.filter((lecture) => lecture.status === "Completed").length;
+  const upcomingCount = lectures.length - completedCount;
+  const presentCount = attendanceRecords.filter((row) => row.status === "Present").length;
+  const attendanceRate = Math.round((presentCount / attendanceRecords.length) * 100);
+  const visibleLectures = [...lectures]
+    .sort((first, second) => {
+      const firstDate = parseLectureDate(first.date)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      const secondDate = parseLectureDate(second.date)?.getTime() ?? Number.MAX_SAFE_INTEGER;
+      return firstDate - secondDate || parseStartTime(first.time) - parseStartTime(second.time);
+    })
+    .slice(0, 4);
+  const absentStudents = attendanceRecords.filter((row) => row.status === "Absent");
+  const lateStudents = attendanceRecords.filter((row) => row.status === "Late");
+  const nextLecture = visibleLectures.find((lecture) => lecture.status !== "Completed");
+  const alerts = [
+    {
+      title: "Attendance follow-up",
+      message: absentStudents.length
+        ? absentStudents.map((row) => `${row.student} is marked absent for ${row.lecture}.`).join(" ")
+        : "No absent students are flagged in the available records.",
+      time: "Attendance",
+      type: absentStudents.length ? "warning" : "success",
+    },
+    {
+      title: "Late check-in",
+      message: lateStudents.length
+        ? lateStudents.map((row) => `${row.student} checked in at ${row.time}.`).join(" ")
+        : "No late arrivals are flagged in the available records.",
+      time: "Check-in",
+      type: lateStudents.length ? "warning" : "success",
+    },
+    {
+      title: "Next scheduled class",
+      message: nextLecture
+        ? `${nextLecture.subject} is scheduled for ${nextLecture.time} in ${nextLecture.room}.`
+        : "No upcoming classes are currently scheduled.",
+      time: "Schedule",
+      type: "info",
+    },
+  ];
+
+  const currentHour = now.getHours();
+  const greeting = currentHour < 12 ? "Good morning" : currentHour < 17 ? "Good afternoon" : "Good evening";
+  const todayLabel = new Intl.DateTimeFormat("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  }).format(now);
+  const weekStart = getWeekStart(weekOffset, now);
+  const chartData = Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(weekStart);
+    day.setDate(day.getDate() + index);
+    const dayKey = day.toDateString();
     return {
-      ...item,
-      lectures: Math.max(0, item.lectures + variation * direction),
+      day: new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(day),
+      lectures: lectures.filter((lecture) => parseLectureDate(lecture.date)?.toDateString() === dayKey).length,
     };
   });
 
@@ -117,23 +144,23 @@ function Dashboard() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">
-            Dashboard Overview
+          {greeting}, Teacher
           </h2>
 
           <p className="mt-1 text-sm text-slate-500">
-            Monitor your lectures and attendance activities.
+          Your teaching day, classroom check-ins, and follow-ups at a glance.
           </p>
         </div>
 
         <div className="flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm text-slate-600">
           <CalendarDays size={18} />
-          Today's Overview
+          {todayLabel}
         </div>
       </div>
 
       <Link
         to="/live-lecture"
-        className="flex items-center justify-between gap-4 rounded-2xl bg-blue-600 p-4 text-white shadow-lg shadow-blue-900/15 transition hover:-translate-y-0.5 sm:p-5"
+        className="teacher-action flex items-center justify-between gap-4 rounded-2xl bg-blue-600 p-4 text-white shadow-lg shadow-blue-900/15 transition hover:-translate-y-0.5 sm:p-5"
       >
         <div className="flex min-w-0 items-center gap-4">
           <div className="shrink-0 rounded-xl bg-white/15 p-3">
@@ -149,37 +176,52 @@ function Dashboard() {
         <ArrowRight className="shrink-0" size={21} />
       </Link>
 
+      <section aria-label="Teacher quick actions" className="grid gap-3 sm:grid-cols-3">
+        <Link to="/lectures" className="teacher-card flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-blue-300">
+          <span className="rounded-lg bg-blue-100 p-2.5 text-blue-700"><CalendarPlus size={20} /></span>
+          <span><span className="block text-sm font-bold text-slate-800">Plan a lecture</span><span className="mt-1 block text-xs text-slate-500">Schedule a class or update your plan</span></span>
+        </Link>
+        <Link to="/attendance" className="teacher-card flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-green-300">
+          <span className="rounded-lg bg-green-100 p-2.5 text-green-700"><ClipboardCheck size={20} /></span>
+          <span><span className="block text-sm font-bold text-slate-800">Review attendance</span><span className="mt-1 block text-xs text-slate-500">Find absent and late students</span></span>
+        </Link>
+        <Link to="/analytics" className="teacher-card flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-4 transition hover:border-purple-300">
+          <span className="rounded-lg bg-purple-100 p-2.5 text-purple-700"><ChartNoAxesCombined size={20} /></span>
+          <span><span className="block text-sm font-bold text-slate-800">Check class trends</span><span className="mt-1 block text-xs text-slate-500">Compare attendance by subject</span></span>
+        </Link>
+      </section>
+
       {/* Statistics Cards */}
       <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-4">
 
         <StatCard
           title="Total Lectures"
-          value="24"
-          description="Scheduled this month"
+          value={String(lectures.length)}
+          description="Saved in your teaching schedule"
           icon={BookOpen}
           color="bg-blue-100 text-blue-600"
         />
 
         <StatCard
           title="Completed Lectures"
-          value="18"
-          description="Lectures completed"
+          value={String(completedCount)}
+          description="Sessions marked complete"
           icon={CheckCircle}
           color="bg-green-100 text-green-600"
         />
 
         <StatCard
-          title="Delayed Lectures"
-          value="03"
-          description="Require attention"
+          title="Upcoming Classes"
+          value={String(upcomingCount)}
+          description="Sessions still on your schedule"
           icon={Clock}
           color="bg-orange-100 text-orange-600"
         />
 
         <StatCard
           title="Average Attendance"
-          value="86%"
-          description="Across your lectures"
+          value={`${attendanceRate}%`}
+          description="From available demo check-ins"
           icon={Users}
           color="bg-purple-100 text-purple-600"
         />
@@ -196,13 +238,13 @@ function Dashboard() {
             </h3>
 
             <p className="mt-1 text-sm text-slate-500">
-              Number of lectures conducted during the week
+              Classes saved in your schedule for the selected week
             </p>
           </div>
 
           <div className="flex items-center justify-between gap-3 sm:justify-end">
             <span aria-live="polite" className="text-sm font-medium text-slate-600">
-              {getWeekRange(weekOffset)}
+              {getWeekRange(weekOffset, now)}
             </span>
             <div className="flex shrink-0 items-center gap-2">
               <button
@@ -272,7 +314,7 @@ function Dashboard() {
         </div>
       </div>
 
-      {/* Today's Schedule and Alerts */}
+      {/* Teaching Schedule and Alerts */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
 
         {/* Lecture Schedule */}
@@ -280,55 +322,43 @@ function Dashboard() {
 
           <div className="mb-5 flex items-center justify-between">
             <div>
-              <h3 className="text-lg font-bold text-slate-800">
-                Today's Lecture Schedule
-              </h3>
-
-              <p className="mt-1 text-sm text-slate-500">
-                Your scheduled academic sessions
-              </p>
+              <h3 className="text-lg font-bold text-slate-800">Your teaching schedule</h3>
+              <p className="mt-1 text-sm text-slate-500">Upcoming and recently completed classes</p>
             </div>
-
-            <CalendarDays className="text-blue-600" />
+            <Link to="/lectures" aria-label="Manage teaching schedule" className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50">
+              <CalendarDays />
+            </Link>
           </div>
 
           <div className="space-y-4">
-
-            {lectures.map((lecture, index) => (
-
+            {visibleLectures.map((lecture) => (
               <div
-                key={index}
-                className="flex flex-col justify-between gap-3 rounded-lg border border-slate-100 p-4 sm:flex-row sm:items-center"
+                key={lecture.id || lecture.code}
+                className="flex flex-col justify-between gap-3 rounded-lg border border-slate-100 p-4 transition hover:border-blue-200 sm:flex-row sm:items-center"
               >
-
                 <div>
-                  <h4 className="font-semibold text-slate-800">
-                    {lecture.subject}
-                  </h4>
-
-                  <p className="mt-1 text-sm text-slate-500">
-                    {lecture.time}
-                  </p>
-
-                  <p className="mt-1 text-xs text-slate-400">
-                    {lecture.room}
-                  </p>
+                  <h4 className="font-semibold text-slate-800">{lecture.subject}</h4>
+                  <p className="mt-1 text-sm text-slate-500">{lecture.date} · {lecture.time}</p>
+                  <p className="mt-1 text-xs text-slate-400">{lecture.room}</p>
                 </div>
-
-                <span
-                  className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${
-                    lecture.status === "Completed"
-                      ? "bg-green-100 text-green-700"
-                      : "bg-blue-100 text-blue-700"
-                  }`}
-                >
-                  {lecture.status}
-                </span>
-
+                <div className="flex items-center gap-3">
+                  <span className={`w-fit rounded-full px-3 py-1 text-xs font-semibold ${lecture.status === "Completed" ? "bg-green-100 text-green-700" : lecture.status === "Upcoming" ? "bg-blue-100 text-blue-700" : "bg-orange-100 text-orange-700"}`}>
+                    {lecture.status}
+                  </span>
+                  {lecture.status !== "Completed" && (
+                    <Link to="/live-lecture" className="text-xs font-semibold text-blue-700 hover:underline">
+                      Check in
+                    </Link>
+                  )}
+                </div>
               </div>
-
             ))}
-
+            {!visibleLectures.length && (
+              <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center">
+                <p className="text-sm font-semibold text-slate-700">No classes scheduled yet</p>
+                <Link to="/lectures" className="mt-2 inline-flex text-sm font-semibold text-blue-700 hover:underline">Add your first lecture</Link>
+              </div>
+            )}
           </div>
         </div>
 
@@ -339,7 +369,7 @@ function Dashboard() {
             <AlertTriangle className="text-orange-500" />
 
             <h3 className="text-lg font-bold text-slate-800">
-              Recent Alerts
+              Teaching Follow-ups
             </h3>
           </div>
 
@@ -373,7 +403,7 @@ function Dashboard() {
                       {alert.message}
                     </p>
 
-                    <p className="mt-2 text-xs text-slate-400">
+                    <p className="mt-2 text-xs font-medium text-slate-400">
                       {alert.time}
                     </p>
                   </div>

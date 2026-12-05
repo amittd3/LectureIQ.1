@@ -59,6 +59,69 @@ a:focus-visible {
   outline-offset: 2px;
 }
 
+.page-transition > * {
+  animation: page-enter 360ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.teacher-card {
+  transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.teacher-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 28px rgb(15 23 42 / 9%);
+}
+
+.teacher-action svg {
+  transition: transform 220ms ease;
+}
+
+.teacher-action:hover svg {
+  transform: translateX(3px) scale(1.05);
+}
+
+.motion-popover {
+  transform-origin: top right;
+  animation: popover-enter 180ms ease-out both;
+}
+
+.motion-dialog {
+  animation: dialog-enter 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes popover-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-5px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (max-width: 1023px) {
   .mobile-main {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
@@ -207,6 +270,15 @@ a[href]:active,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
   button:not(:disabled):active,
   a[href]:active,
   [role="button"]:active {

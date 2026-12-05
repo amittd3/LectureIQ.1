@@ -7,49 +7,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-
-const initialLectures = [
-  {
-    subject: "Data Structures",
-    code: "CS-501",
-    date: "04 Dec 2026",
-    time: "09:00 AM - 10:00 AM",
-    room: "Room 201",
-    status: "Completed",
-  },
-  {
-    subject: "Web Technology",
-    code: "CS-504",
-    date: "04 Dec 2026",
-    time: "10:00 AM - 11:00 AM",
-    room: "Room 105",
-    status: "Completed",
-  },
-  {
-    subject: "Database Management",
-    code: "CS-503",
-    date: "04 Dec 2026",
-    time: "11:30 AM - 12:30 PM",
-    room: "Room 302",
-    status: "Upcoming",
-  },
-  {
-    subject: "Operating Systems",
-    code: "CS-502",
-    date: "04 Dec 2026",
-    time: "02:00 PM - 03:00 PM",
-    room: "Room 204",
-    status: "Upcoming",
-  },
-  {
-    subject: "Computer Networks",
-    code: "CS-505",
-    date: "05 Dec 2026",
-    time: "09:00 AM - 10:00 AM",
-    room: "Room 101",
-    status: "Scheduled",
-  },
-];
+import { initialLectures } from "../data/demoRecords";
 
 function formatDate(value) {
   const [year, month, day] = value.split("-").map(Number);
@@ -244,7 +202,7 @@ function Lectures() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="create-lecture-title"
-            className="my-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+            className="motion-dialog my-auto w-full max-w-xl rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-4">
               <div>

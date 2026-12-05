@@ -16,6 +16,18 @@ npm run dev
 npm run build
 ```
 
+## Teacher workspace
+
+- The dashboard summarizes the lecture schedule saved in the current browser.
+- New lectures are stored locally on that device; they are not synced to other
+  teachers or devices.
+- Attendance can be searched and filtered by student, status, and lecture, then
+  exported as CSV.
+- Reports can be downloaded as CSV or printed. Attendance and analytics use
+  sample records until a school data service is connected.
+- QR scanning reads the code, but verifying the classroom and recording
+  attendance requires a backend.
+
 ## Publish on GitHub Pages
 
 1. Push this project to a GitHub repository using the `main` branch.
