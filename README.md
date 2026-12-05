@@ -23,6 +23,9 @@ npm run build
   teachers or devices.
 - Attendance can be searched and filtered by student, status, and lecture, then
   exported as CSV.
+- Attendance Alerts flags students below 75%. Saved email addresses stay in the
+  current browser; the email action opens a prefilled draft for the teacher to
+  review and send.
 - Reports can be downloaded as CSV or printed. Attendance and analytics use
   sample records until a school data service is connected.
 - QR scanning reads the code, but verifying the classroom and recording

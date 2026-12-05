@@ -1,7 +1,7 @@
 
 function StatCard({ title, value, description, icon: Icon, color }) {
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5">
+    <div className="stat-card teacher-card rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
 
       <div className="flex items-start justify-between gap-2">
 
@@ -9,7 +9,7 @@ function StatCard({ title, value, description, icon: Icon, color }) {
           {title}
         </p>
 
-        <div className={`shrink-0 rounded-xl p-2.5 sm:p-3 ${color}`}>
+        <div className={`stat-icon shrink-0 rounded-xl p-2.5 sm:p-3 ${color}`}>
           <Icon size={20} className="sm:h-[22px] sm:w-[22px]" />
         </div>
 

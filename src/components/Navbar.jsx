@@ -67,7 +67,7 @@ function Navbar({ title }) {
   );
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-3 shadow-sm backdrop-blur-xl sm:h-20 sm:px-5 md:px-8">
+    <header className="app-navbar sticky top-0 z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white/90 px-3 shadow-sm backdrop-blur-xl sm:h-20 sm:px-5 md:px-8">
       <div className="min-w-0">
         <h1 className="truncate text-base font-bold text-slate-800 sm:text-xl">{title}</h1>
         <p className="hidden text-sm text-slate-500 sm:block">Your teaching workspace at a glance.</p>

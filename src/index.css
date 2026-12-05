@@ -5,6 +5,7 @@
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: #1e293b;
   background: #f8fafc;
+  font-optical-sizing: auto;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
 }
@@ -18,27 +19,118 @@ body {
   min-width: 320px;
   min-height: 100vh;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-x: none;
+}
+
+html,
+body,
+.mobile-main {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+.mobile-main::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .app-shell {
   background-image:
-    radial-gradient(ellipse at 8% 0%, rgb(59 130 246 / 7%), transparent 32%),
-    radial-gradient(ellipse at 92% 18%, rgb(99 102 241 / 5%), transparent 28%);
+    radial-gradient(ellipse at 0% 0%, rgb(59 130 246 / 7%), transparent 40%),
+    radial-gradient(ellipse at 100% 10%, rgb(99 102 241 / 5%), transparent 36%);
+}
+
+.app-content {
+  min-width: 0;
 }
 
 .mobile-bottom-nav {
-  height: calc(68px + env(safe-area-inset-bottom));
-  padding-bottom: env(safe-area-inset-bottom);
+  bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  height: 68px;
+  padding: 4px;
+  border: 1px solid rgb(226 232 240 / 88%);
+  border-radius: 22px;
+  background-color: rgb(255 255 255 / 92%);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.mobile-nav-link {
+  min-height: 56px;
+}
+
+.mobile-nav-link svg {
+  transition: transform 180ms ease;
+}
+
+.mobile-nav-link.is-active svg {
+  transform: translateY(-1px) scale(1.08);
 }
 
 .bg-blue-600 {
   background-image: linear-gradient(135deg, #3b82f6, #4f46e5);
 }
 
+.brand-mark {
+  position: relative;
+  overflow: hidden;
+  background-image: linear-gradient(145deg, #60a5fa, #4f46e5);
+}
+
+.brand-mark::after {
+  position: absolute;
+  inset: -55% 45% -55% -25%;
+  content: "";
+  transform: rotate(25deg);
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 24%), transparent);
+  transition: transform 420ms ease;
+}
+
+.brand-mark:hover::after {
+  transform: translateX(190%) rotate(25deg);
+}
+
 [class~="bg-white"][class~="border-slate-200"][class~="rounded-xl"],
 [class~="bg-white"][class~="border-slate-200"][class~="rounded-2xl"] {
   border-radius: 1.25rem;
   box-shadow: 0 8px 28px rgb(15 23 42 / 6%);
+}
+
+.stat-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.stat-card::after {
+  position: absolute;
+  z-index: -1;
+  top: -36px;
+  right: -34px;
+  width: 108px;
+  height: 108px;
+  border-radius: 999px;
+  content: "";
+  background: rgb(59 130 246 / 4%);
+  transition: transform 250ms ease, background-color 250ms ease;
+}
+
+.stat-card:hover::after {
+  transform: scale(1.35);
+  background: rgb(59 130 246 / 7%);
+}
+
+.stat-icon {
+  transition: transform 220ms ease;
+}
+
+.stat-card:hover .stat-icon {
+  transform: rotate(-5deg) scale(1.06);
 }
 
 input,
@@ -65,11 +157,6 @@ a:focus-visible {
 
 .teacher-card {
   transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease;
-}
-
-.teacher-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 12px 28px rgb(15 23 42 / 9%);
 }
 
 .teacher-action svg {
@@ -126,6 +213,43 @@ a:focus-visible {
   .mobile-main {
     padding-bottom: calc(6rem + env(safe-area-inset-bottom));
   }
+
+  .app-shell {
+    min-height: 100dvh;
+  }
+}
+
+@media (min-width: 1024px) {
+  .desktop-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: flex-start;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .teacher-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgb(15 23 42 / 9%);
+  }
+}
+
+@media (max-width: 420px) {
+  .mobile-bottom-nav {
+    left: 0.5rem;
+    right: 0.5rem;
+    border-radius: 19px;
+  }
+
+  .mobile-nav-link {
+    gap: 2px;
+    font-size: 9px;
+  }
+
+  .mobile-main {
+    padding-left: 0.875rem;
+    padding-right: 0.875rem;
+  }
 }
 
 button,
@@ -158,6 +282,20 @@ html.dark {
 
 .dark [class~="bg-white/90"] {
   background-color: rgb(8 8 8 / 94%);
+}
+
+.dark .mobile-bottom-nav {
+  border-color: rgb(41 41 41 / 92%);
+  background-color: rgb(9 9 9 / 94%);
+}
+
+.dark .mobile-nav-link.is-active {
+  background-color: #171717;
+  color: #93c5fd;
+}
+
+.dark .stat-card::after {
+  background-color: rgb(147 197 253 / 4%);
 }
 
 .dark [class~="bg-white"][class~="border-slate-200"][class~="rounded-xl"],
@@ -200,8 +338,32 @@ html.dark {
   background-color: #171717;
 }
 
+.dark .bg-green-50 {
+  background-color: #101810;
+}
+
+.dark .bg-orange-50 {
+  background-color: #1b150c;
+}
+
 .dark .text-blue-700 {
   color: #93c5fd;
+}
+
+.dark .text-blue-900 {
+  color: #bfdbfe;
+}
+
+.dark .text-green-700 {
+  color: #86efac;
+}
+
+.dark .text-orange-700 {
+  color: #fdba74;
+}
+
+.dark .text-red-700 {
+  color: #fca5a5;
 }
 
 .dark .border-slate-300 {
@@ -241,8 +403,22 @@ html.dark {
   color: #f5f5f5 !important;
 }
 
-.dark .mobile-bottom-nav {
-  background-color: #090909;
+@media print {
+  .desktop-sidebar,
+  .mobile-bottom-nav,
+  .app-navbar {
+    display: none !important;
+  }
+
+  .mobile-main {
+    overflow: visible;
+    padding: 0;
+  }
+
+  .app-shell {
+    display: block;
+    background: #fff;
+  }
 }
 
 button:not(:disabled),
