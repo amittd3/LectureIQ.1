@@ -5,7 +5,6 @@ import {
   LayoutDashboard,
   BookOpen,
   ClipboardCheck,
-  Mail,
   ChartNoAxesCombined,
   FileText,
   GraduationCap,
@@ -17,7 +16,6 @@ const menuItems = [
   { name: "Overview", mobileName: "Home", path: "/dashboard", icon: LayoutDashboard },
   { name: "My Lectures", mobileName: "Lectures", path: "/lectures", icon: BookOpen },
   { name: "Attendance", mobileName: "Attend", path: "/attendance", icon: ClipboardCheck },
-  { name: "Attendance Alerts", mobileName: "Alerts", path: "/attendance-alerts", icon: Mail },
   { name: "Analytics", mobileName: "Insights", path: "/analytics", icon: ChartNoAxesCombined },
   { name: "Reports", mobileName: "Reports", path: "/reports", icon: FileText },
 ];
@@ -96,7 +94,7 @@ function Sidebar() {
       </div>
     </aside>
 
-      <nav aria-label="Primary navigation" className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-50 grid grid-cols-6 border-t border-slate-200 bg-white px-1 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] lg:hidden">
+      <nav aria-label="Primary navigation" className="mobile-bottom-nav fixed bottom-0 left-0 right-0 z-50 grid grid-cols-5 border-t border-slate-200 bg-white px-1 shadow-[0_-4px_18px_rgba(15,23,42,0.08)] lg:hidden">
         {menuItems.map((item) => {
           const Icon = item.icon;
           return (

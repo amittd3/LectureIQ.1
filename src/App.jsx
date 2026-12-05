@@ -14,7 +14,6 @@ import Dashboard from "./pages/Dashboard";
 import Lectures from "./pages/Lectures";
 import LiveLecture from "./pages/LiveLecture";
 import Attendance from "./pages/Attendance";
-import AttendanceAlerts from "./pages/AttendanceAlerts";
 import Analytics from "./pages/Analytics";
 import Reports from "./pages/Reports";
 import Login from "./pages/Login";
@@ -29,7 +28,6 @@ function AppLayout() {
     "/lectures": "My Lectures",
     "/live-lecture": "Live Lecture",
     "/attendance": "Attendance",
-    "/attendance-alerts": "Attendance Alerts",
     "/analytics": "Analytics",
     "/reports": "Reports",
   };
@@ -56,7 +54,7 @@ function AppLayout() {
               <Route path="/lectures" element={<Lectures />} />
               <Route path="/live-lecture" element={<LiveLecture />} />
               <Route path="/attendance" element={<Attendance />} />
-              <Route path="/attendance-alerts" element={<AttendanceAlerts />} />
+              <Route path="/attendance-alerts" element={<Navigate to="/attendance?panel=alerts" replace />} />
               <Route path="/analytics" element={<Analytics />} />
               <Route path="/reports" element={<Reports />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />

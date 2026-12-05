@@ -3,12 +3,26 @@ import { useSearchParams } from "react-router-dom";
 import { Search, Filter, Download, UserCheck, UserX, Clock3 } from "lucide-react";
 import { attendanceRecords } from "../data/demoRecords";
 import downloadCsv from "../utils/downloadCsv";
+import AttendanceAlerts from "./AttendanceAlerts";
 
 function Attendance() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get("q") || "");
   const [status, setStatus] = useState("All");
   const [lecture, setLecture] = useState("All");
+  const activePanel = searchParams.get("panel") === "alerts" ? "alerts" : "records";
+
+  const selectPanel = (panel) => {
+    setSearchParams((currentParams) => {
+      const nextParams = new URLSearchParams(currentParams);
+      if (panel === "alerts") {
+        nextParams.set("panel", "alerts");
+      } else {
+        nextParams.delete("panel");
+      }
+      return nextParams;
+    });
+  };
 
   const lectureOptions = useMemo(
     () => [...new Set(attendanceRecords.map((row) => row.lecture))],
@@ -32,6 +46,45 @@ function Attendance() {
 
   return (
     <div className="space-y-6">
+      <div
+        role="tablist"
+        aria-label="Attendance sections"
+        className="flex w-fit max-w-full gap-1 rounded-xl border border-slate-200 bg-white p-1"
+      >
+        <button
+          id="attendance-records-tab"
+          type="button"
+          role="tab"
+          aria-selected={activePanel === "records"}
+          aria-controls="attendance-records-panel"
+          onClick={() => selectPanel("records")}
+          className={`min-h-10 rounded-lg px-4 text-sm font-semibold transition ${
+            activePanel === "records" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          Attendance Records
+        </button>
+        <button
+          id="attendance-alerts-tab"
+          type="button"
+          role="tab"
+          aria-selected={activePanel === "alerts"}
+          aria-controls="attendance-alerts-panel"
+          onClick={() => selectPanel("alerts")}
+          className={`min-h-10 rounded-lg px-4 text-sm font-semibold transition ${
+            activePanel === "alerts" ? "bg-blue-600 text-white" : "text-slate-600 hover:bg-slate-100"
+          }`}
+        >
+          Attendance Alerts
+        </button>
+      </div>
+
+      {activePanel === "alerts" ? (
+        <div id="attendance-alerts-panel" role="tabpanel" aria-labelledby="attendance-alerts-tab">
+          <AttendanceAlerts />
+        </div>
+      ) : (
+      <div id="attendance-records-panel" role="tabpanel" aria-labelledby="attendance-records-tab" className="space-y-6">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">Attendance Records</h2>
@@ -133,6 +186,8 @@ function Attendance() {
           Showing {filtered.length} of {attendanceRecords.length} demo attendance records.
         </p>
       </section>
+      </div>
+      )}
     </div>
   );
 }

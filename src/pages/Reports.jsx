@@ -70,7 +70,7 @@ function createReportRows(type, from = "", to = "") {
   }];
 }
 
-function Reports() {
+function ReportsPanel() {
   const [reportType, setReportType] = useState("Attendance Summary");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -162,6 +162,10 @@ function Reports() {
       </form>
     </div>
   );
+}
+
+function Reports() {
+  return <ReportsPanel />;
 }
 
 export default Reports;
