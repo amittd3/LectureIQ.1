@@ -11,6 +11,7 @@ import {
   LogOut,
 } from "lucide-react";
 import useTeacherProfile from "./useTeacherProfile";
+import useAuth from "./useAuth";
 
 const menuItems = [
   { name: "Overview", mobileName: "Home", path: "/dashboard", icon: LayoutDashboard },
@@ -23,7 +24,17 @@ const menuItems = [
 function Sidebar() {
   const navigate = useNavigate();
   const { profile } = useTeacherProfile();
+  const { signOut } = useAuth();
   const initials = profile.name.trim().charAt(0).toUpperCase() || "T";
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+    } catch {
+      // The auth provider keeps the session revocation error visible on the sign-in page.
+    }
+    navigate("/login");
+  };
 
   return (
     <>
@@ -85,7 +96,7 @@ function Sidebar() {
 
         <button
           type="button"
-          onClick={() => navigate("/login")}
+          onClick={handleSignOut}
           className="flex min-h-11 w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-slate-400 transition hover:bg-white/10 hover:text-white"
         >
           <LogOut size={18} />

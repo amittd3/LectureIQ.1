@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Search, Bell, ChevronDown, Moon, Sun, BookOpen, CheckCheck, LogOut, X, UserRoundPen } from "lucide-react";
 import useTheme from "./useTheme";
 import useTeacherProfile from "./useTeacherProfile";
+import useAuth from "./useAuth";
 
 const initialNotifications = [
   { id: "attendance", title: "Attendance needs review", detail: "Check absent and late students.", path: "/attendance", read: false },
@@ -14,6 +15,7 @@ const initialNotifications = [
 function Navbar({ title }) {
   const { theme, toggleTheme } = useTheme();
   const { profile, updateProfile } = useTeacherProfile();
+  const { signOut } = useAuth();
   const navigate = useNavigate();
   const controlsRef = useRef(null);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -64,6 +66,16 @@ function Navbar({ title }) {
       role: formData.get("role").trim(),
     });
     setProfileEditorOpen(false);
+  };
+
+  const handleSignOut = async () => {
+    setProfileOpen(false);
+    try {
+      await signOut();
+    } catch {
+      // The auth provider keeps the session revocation error visible on the sign-in page.
+    }
+    navigate("/login");
   };
 
   const searchForm = (className = "") => (
@@ -211,7 +223,7 @@ function Navbar({ title }) {
               </button>
               <button
                 type="button"
-                onClick={() => navigate("/login")}
+                onClick={handleSignOut}
                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-sm text-red-600 transition hover:bg-red-50"
               >
                 <LogOut size={16} /> Sign out

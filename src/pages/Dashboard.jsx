@@ -24,10 +24,12 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
+  LabelList,
   ResponsiveContainer,
 } from "recharts";
 
 import StatCard from "../components/StatCard";
+import useTeacherProfile from "../components/useTeacherProfile";
 import { attendanceRecords, initialLectures } from "../data/demoRecords";
 
 function getWeekStart(offset, today) {
@@ -63,6 +65,8 @@ function parseStartTime(value) {
 }
 
 function Dashboard() {
+  const { profile } = useTeacherProfile();
+  const firstName = profile.name.trim().split(/\s+/)[0] || "Teacher";
   const [weekOffset, setWeekOffset] = useState(0);
   const [now] = useState(() => new Date());
   const [lectures, setLectures] = useState(() => {
@@ -144,7 +148,7 @@ function Dashboard() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">
-          {greeting}, Teacher
+          {greeting}, {firstName}
           </h2>
 
           <p className="mt-1 text-sm text-slate-500">
@@ -229,7 +233,7 @@ function Dashboard() {
       </div>
 
       {/* Weekly Chart */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+      <div className="dashboard-weekly-chart rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
 
         <div className="mb-5 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
@@ -305,7 +309,9 @@ function Dashboard() {
                 fill="#2563EB"
                 radius={[6, 6, 0, 0]}
                 barSize={38}
-              />
+              >
+                <LabelList dataKey="lectures" position="top" fill="#64748b" fontSize={12} />
+              </Bar>
 
             </BarChart>
 

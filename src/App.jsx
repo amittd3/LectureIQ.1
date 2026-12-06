@@ -19,9 +19,19 @@ import Reports from "./pages/Reports";
 import Login from "./pages/Login";
 import ThemeProvider from "./components/ThemeProvider";
 import TeacherProfileProvider from "./components/TeacherProfileProvider";
+import AuthProvider from "./components/AuthProvider";
+import useAuth from "./components/useAuth";
 
 function AppLayout() {
   const location = useLocation();
+  const { teacher, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <main className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading your workspace…</main>;
+  }
+  if (!teacher) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
 
   const pageTitles = {
     "/dashboard": "Dashboard",
@@ -66,18 +76,28 @@ function AppLayout() {
   );
 }
 
+function LoginRoute() {
+  const { teacher, isLoading } = useAuth();
+  if (isLoading) {
+    return <main className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading your account…</main>;
+  }
+  return teacher ? <Navigate to="/dashboard" replace /> : <Login />;
+}
+
 function App() {
   return (
-    <ThemeProvider>
-      <TeacherProfileProvider>
-        <HashRouter>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="*" element={<AppLayout />} />
-          </Routes>
-        </HashRouter>
-      </TeacherProfileProvider>
-    </ThemeProvider>
+    <AuthProvider>
+      <ThemeProvider>
+        <TeacherProfileProvider>
+          <HashRouter>
+            <Routes>
+              <Route path="/login" element={<LoginRoute />} />
+              <Route path="*" element={<AppLayout />} />
+            </Routes>
+          </HashRouter>
+        </TeacherProfileProvider>
+      </ThemeProvider>
+    </AuthProvider>
   );
 }
 
