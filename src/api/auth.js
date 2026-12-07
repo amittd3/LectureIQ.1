@@ -1,6 +1,5 @@
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api"
-).replace(/\/+$/, "");
+const configuredApiBaseUrl = import.meta.env.VITE_API_BASE_URL;
+const API_BASE_URL = (configuredApiBaseUrl || "http://127.0.0.1:8000/api").replace(/\/+$/, "");
 
 const ACCESS_TOKEN_KEY = "lectureiq-access-token";
 const REFRESH_TOKEN_KEY = "lectureiq-refresh-token";
@@ -13,6 +12,19 @@ export class ApiError extends Error {
     this.status = status;
     this.data = data;
   }
+}
+
+function getConnectionError() {
+  if (import.meta.env.PROD && !configuredApiBaseUrl) {
+    return new ApiError(
+      "The backend API is not configured for this deployed site. The demo account works only with the local backend.",
+      0,
+    );
+  }
+  return new ApiError(
+    `Cannot reach the LectureIQ backend at ${API_BASE_URL}. For local sign-in, start Django with "cd backend; python manage.py runserver". The demo account exists only in your local database.`,
+    0,
+  );
 }
 
 function getErrorMessage(data) {
@@ -55,11 +67,16 @@ async function refreshAccessToken() {
       const refresh = window.sessionStorage.getItem(REFRESH_TOKEN_KEY);
       if (!refresh) throw new ApiError("Your session has expired. Please sign in again.", 401);
 
-      const response = await fetch(`${API_BASE_URL}/auth/token/refresh/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refresh }),
-      });
+      let response;
+      try {
+        response = await fetch(`${API_BASE_URL}/auth/token/refresh/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ refresh }),
+        });
+      } catch {
+        throw getConnectionError();
+      }
       const data = await readResponse(response);
       if (!response.ok) {
         throw new ApiError(getErrorMessage(data), response.status, data);
@@ -80,11 +97,16 @@ async function request(path, { method = "GET", body, authenticated = true } = {}
   const access = window.sessionStorage.getItem(ACCESS_TOKEN_KEY);
   if (authenticated && access) headers.Authorization = `Bearer ${access}`;
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers,
-    body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers,
+      body: requestBody === undefined ? undefined : JSON.stringify(requestBody),
+    });
+  } catch {
+    throw getConnectionError();
+  }
   const data = await readResponse(response);
 
   if (

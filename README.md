@@ -96,3 +96,11 @@ endpoints are `POST /api/auth/register/`, `POST /api/auth/login/`,
 `POST /api/auth/token/refresh/`. The React app keeps JWTs in session storage
 and redirects unauthenticated users to sign-in. Schedule and attendance data
 in the existing frontend remain demo-only until their APIs are implemented.
+
+The demo teacher account is stored only in the local `backend/db.sqlite3`
+database created in the development workspace. It is not available on Vercel.
+To use sign-in locally, run Django at `http://127.0.0.1:8000` and open the Vite
+site at `http://127.0.0.1:5173`. To enable sign-in on a deployed frontend,
+deploy the Django API separately and set `VITE_API_BASE_URL` in the frontend
+deployment to that API's public `/api` URL; configure the API's
+`CORS_ALLOWED_ORIGINS` to include the deployed frontend origin.
