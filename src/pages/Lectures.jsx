@@ -7,36 +7,45 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { initialLectures } from "../data/demoRecords";
-
-function formatDate(value) {
-  const [year, month, day] = value.split("-").map(Number);
-  return new Intl.DateTimeFormat("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  }).format(new Date(year, month - 1, day));
-}
-
-function formatTime(value) {
-  const [hours, minutes] = value.split(":").map(Number);
-  return new Intl.DateTimeFormat("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(new Date(2000, 0, 1, hours, minutes));
-}
+import useAuth from "../components/useAuth";
+import { getLectures, getTimetables } from "../api/auth";
 
 function Lectures() {
-  const [lectures, setLectures] = useState(() => {
-    const savedLectures = window.localStorage.getItem("lectureiq-lectures");
-    return savedLectures ? JSON.parse(savedLectures) : initialLectures;
-  });
+  const { teacher } = useAuth();
+  const [lectures, setLectures] = useState([]);
+  const [loadError, setLoadError] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [formError, setFormError] = useState("");
 
   useEffect(() => {
-    window.localStorage.setItem("lectureiq-lectures", JSON.stringify(lectures));
-  }, [lectures]);
+    if (!teacher) return;
+    Promise.all([getLectures(), getTimetables()])
+      .then(([lectureData, timetableData]) => {
+        const normalizedLectures = lectureData.map((lecture) => ({
+          id: lecture.lecture_id,
+          subject: lecture.subject,
+          code: lecture.timetable_id,
+          date: lecture.start_time ? new Date(lecture.start_time).toLocaleDateString("en-GB") : "Not started",
+          time: `${lecture.scheduled_start || ""} - ${lecture.scheduled_end || ""}`.trim(),
+          room: lecture.classroom_id,
+          status: lecture.status === "completed" ? "Completed" : lecture.status === "active" ? "Upcoming" : "Scheduled",
+        }));
+        if (!normalizedLectures.length) {
+          setLectures(timetableData.map((item) => ({
+            id: item.timetable_id,
+            subject: item.subject,
+            code: item.timetable_id,
+            date: item.days?.join(", ") || "Recurring",
+            time: `${item.start_time} - ${item.end_time}`,
+            room: item.classroom_id,
+            status: "Scheduled",
+          })));
+        } else {
+          setLectures(normalizedLectures);
+        }
+      })
+      .catch((error) => setLoadError(error.message));
+  }, [teacher]);
 
   const completedCount = lectures.filter(
     (lecture) => lecture.status === "Completed"
@@ -45,51 +54,20 @@ function Lectures() {
 
   const handleCreateLecture = (event) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const subject = formData.get("subject").trim();
-    const code = formData.get("code").trim();
-    const date = formData.get("date");
-    const startTime = formData.get("startTime");
-    const endTime = formData.get("endTime");
-    const room = formData.get("room").trim();
-
-    if (endTime <= startTime) {
-      setFormError("End time must be later than start time.");
-      return;
-    }
-
-    const formattedDate = formatDate(date);
-    const formattedStartTime = formatTime(startTime);
-    if (
-      lectures.some(
-        (lecture) =>
-          lecture.code.toLowerCase() === code.toLowerCase() &&
-          lecture.date === formattedDate &&
-          lecture.time.startsWith(`${formattedStartTime} -`)
-      )
-    ) {
-      setFormError("This course is already scheduled at that date and time.");
-      return;
-    }
-
-    setLectures((current) => [
-      ...current,
-      {
-        id: `${Date.now()}-${code}`,
-        subject,
-        code,
-        date: formattedDate,
-        time: `${formattedStartTime} - ${formatTime(endTime)}`,
-        room,
-        status: "Scheduled",
-      },
-    ]);
-    setFormError("");
-    setIsFormOpen(false);
+    setFormError(
+      teacher?.role === "admin"
+        ? "This screen is not yet connected to timetable creation. Use the administration API until the admin UI is enabled."
+        : "Timetable creation is restricted to administrators.",
+    );
   };
 
   return (
     <div className="space-y-8">
+      {loadError && (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {loadError}
+        </p>
+      )}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <h2 className="text-2xl font-bold text-slate-800">My Lectures</h2>

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { FileText, Download, CalendarDays, Users, Clock, Printer } from "lucide-react";
-import { attendanceRecords, lectureActivityRecords } from "../data/demoRecords";
-import downloadCsv from "../utils/downloadCsv";
+import { getReport } from "../api/auth";
 
 const reports = [
   { title: "Monthly Attendance Summary", description: "Attendance counts by lecture and date.", filename: "monthly-attendance-summary.csv", icon: Users, color: "bg-blue-100 text-blue-600", type: "Attendance Summary" },
@@ -10,71 +9,28 @@ const reports = [
   { title: "Semester Summary", description: "A quick overview of classes and recorded check-ins.", filename: "semester-summary.csv", icon: CalendarDays, color: "bg-green-100 text-green-600", type: "Semester Summary" },
 ];
 
-function isInDateRange(date, from, to) {
-  return (!from || date >= from) && (!to || date <= to);
-}
-
-function createReportRows(type, from = "", to = "") {
-  const attendance = attendanceRecords.filter((row) => isInDateRange(row.date, from, to));
-  const lectures = lectureActivityRecords.filter((row) => isInDateRange(row.date, from, to));
-
-  if (type === "Attendance Summary") {
-    const groups = new Map();
-    attendance.forEach((row) => {
-      const key = `${row.date}|${row.lecture}`;
-      const group = groups.get(key) || { date: row.date, lecture: row.lecture, present: 0, absent: 0, late: 0 };
-      group[row.status.toLowerCase()] += 1;
-      groups.set(key, group);
-    });
-    return [...groups.values()].map((group) => ({
-      date: group.date,
-      lecture: group.lecture,
-      present: group.present,
-      absent: group.absent,
-      late: group.late,
-      totalStudents: group.present + group.absent + group.late,
-    }));
-  }
-
-  if (type === "Lecture Activity") {
-    return lectures.map(({ subject, code, date, start, end, classroom, status }) => ({
-      subject, courseCode: code, date, start, end, classroom, status,
-    }));
-  }
-
-  if (type === "Student Performance") {
-    const students = new Map();
-    attendance.forEach((row) => {
-      const student = students.get(row.roll) || {
-        student: row.student, rollNumber: row.roll, classesRecorded: 0, present: 0, absent: 0, late: 0,
-      };
-      student.classesRecorded += 1;
-      student[row.status.toLowerCase()] += 1;
-      students.set(row.roll, student);
-    });
-    return [...students.values()].map((student) => ({
-      ...student,
-      attendanceRate: `${Math.round((student.present / student.classesRecorded) * 100)}%`,
-    }));
-  }
-
-  const present = attendance.filter((row) => row.status === "Present").length;
-  return [{
-    from: from || "All available dates",
-    to: to || "All available dates",
-    lectures: lectures.length,
-    studentsRecorded: attendance.length,
-    present,
-    absent: attendance.filter((row) => row.status === "Absent").length,
-    late: attendance.filter((row) => row.status === "Late").length,
-  }];
-}
-
 function ReportsPanel() {
   const [reportType, setReportType] = useState("Attendance Summary");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [feedback, setFeedback] = useState("");
+
+  const downloadLiveReport = async (format = "csv") => {
+    try {
+      const blob = await getReport(format);
+      const url = window.URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `lectureiq-attendance.${format}`;
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+      window.URL.revokeObjectURL(url);
+      setFeedback(`Real attendance report downloaded as ${format.toUpperCase()}.`);
+    } catch (error) {
+      setFeedback(error.message);
+    }
+  };
 
   const handleGenerate = (event) => {
     event.preventDefault();
@@ -83,15 +39,7 @@ function ReportsPanel() {
       return;
     }
 
-    const rows = createReportRows(reportType, from, to);
-    if (!rows.length) {
-      setFeedback("No demo records fall within that date range. Adjust the dates and try again.");
-      return;
-    }
-
-    const filename = `${reportType.toLowerCase().replaceAll(" ", "-")}.csv`;
-    downloadCsv(filename, rows);
-    setFeedback(`${rows.length} ${rows.length === 1 ? "row" : "rows"} downloaded in ${filename}.`);
+    downloadLiveReport("csv");
   };
 
   return (
@@ -107,23 +55,19 @@ function ReportsPanel() {
       </div>
 
       <div className="grid gap-5 md:grid-cols-2">
-        {reports.map(({ title, description, filename, icon: Icon, color, type }) => (
+        {reports.map(({ title, description, icon: Icon, color }) => (
           <article key={title} className="teacher-card rounded-xl border border-slate-200 bg-white p-6">
             <div className="flex items-start gap-4">
               <div className={`rounded-xl p-3 ${color}`}><Icon size={22} /></div>
               <div className="min-w-0 flex-1">
                 <h3 className="font-bold text-slate-800">{title}</h3>
                 <p className="mt-2 text-sm text-slate-500">{description}</p>
-                <p className="mt-3 text-xs text-slate-400">Based on the available demo records</p>
+                <p className="mt-3 text-xs text-slate-400">Generated from real attendance records</p>
               </div>
             </div>
             <button
               type="button"
-              onClick={() => {
-                const rows = createReportRows(type);
-                downloadCsv(filename, rows);
-                setFeedback(`${rows.length} ${rows.length === 1 ? "row" : "rows"} downloaded in ${filename}.`);
-              }}
+              onClick={() => downloadLiveReport("csv")}
               className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg border border-slate-300 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             >
               <Download size={17} /> Download CSV
@@ -155,10 +99,9 @@ function ReportsPanel() {
           </label>
         </div>
         <button type="submit" className="mt-5 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-slate-800">
-          Generate & Download
+          Generate Live CSV
         </button>
         {feedback && <p role="status" aria-live="polite" className="mt-3 text-sm text-slate-600">{feedback}</p>}
-        <p className="mt-3 text-xs text-slate-500">This prototype exports sample records stored in the browser app; it does not connect to a school system.</p>
       </form>
     </div>
   );

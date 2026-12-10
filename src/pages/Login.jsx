@@ -46,6 +46,7 @@ function Login() {
           institution: details.institution,
           department: details.department,
           phone_number: details.phone_number,
+          role: details.role,
           password: details.password,
           password_confirm: details.password_confirm,
         });
@@ -155,6 +156,13 @@ function Login() {
                 <label className="block text-sm font-semibold text-slate-700">
                   Department
                   <input name="department" type="text" required maxLength={120} autoComplete="organization-title" className={inputClass} placeholder="e.g. Computer Science" />
+                </label>
+                <label className="block text-sm font-semibold text-slate-700">
+                  Account role
+                  <select name="role" required defaultValue="teacher" className={inputClass}>
+                    <option value="teacher">Teacher</option>
+                    <option value="student">Student</option>
+                  </select>
                 </label>
                 <label className="block text-sm font-semibold text-slate-700">
                   Phone <span className="font-normal text-slate-400">Optional</span>

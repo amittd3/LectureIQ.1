@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   BarChart,
   Bar,
@@ -14,65 +14,38 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { TrendingUp, Users, Clock, Target } from "lucide-react";
-import { attendanceRecords, initialLectures } from "../data/demoRecords";
-
-const illustrativeMonthlyTrend = [
-  { month: "Jul", attendance: 78 },
-  { month: "Aug", attendance: 82 },
-  { month: "Sep", attendance: 80 },
-  { month: "Oct", attendance: 88 },
-  { month: "Nov", attendance: 84 },
-  { month: "Dec", attendance: 86 },
-];
+import { getAnalytics } from "../api/auth";
 
 const colors = ["#16a34a", "#ef4444", "#f97316"];
 
-function timeInMinutes(value) {
-  const match = value.match(/^(\d{1,2}):(\d{2})\s*(AM|PM)/i);
-  if (!match) return null;
-  return (Number(match[1]) % 12 + (match[3].toUpperCase() === "PM" ? 12 : 0)) * 60 + Number(match[2]);
-}
-
-function lectureDuration(timeRange) {
-  const [start, end] = timeRange.split(" - ");
-  const startMinutes = timeInMinutes(start);
-  const endMinutes = timeInMinutes(end);
-  return startMinutes === null || endMinutes === null ? 0 : endMinutes - startMinutes;
-}
-
 function Analytics() {
-  const [lectures] = useState(() => {
-    const savedLectures = window.localStorage.getItem("lectureiq-lectures");
-    return savedLectures ? JSON.parse(savedLectures) : initialLectures;
-  });
-  const present = attendanceRecords.filter((row) => row.status === "Present").length;
-  const totalAttendance = attendanceRecords.length;
-  const activeStudents = new Set(attendanceRecords.map((row) => row.roll)).size;
-  const completedLectures = lectures.filter((lecture) => lecture.status === "Completed").length;
-  const averageDuration = lectures.length
-    ? Math.round(lectures.reduce((total, lecture) => total + lectureDuration(lecture.time), 0) / lectures.length)
-    : 0;
+  const [analytics, setAnalytics] = useState(null);
+  const [loadError, setLoadError] = useState("");
+  useEffect(() => {
+    getAnalytics()
+      .then(setAnalytics)
+      .catch((error) => setLoadError(error.message));
+  }, []);
+  const overallAttendance = analytics?.overall_attendance_percentage ?? 0;
+  const completedLectures = analytics?.completed_lectures ?? 0;
+  const activeLectures = analytics?.active_lectures ?? 0;
   const metrics = [
-    ["Overall Attendance", `${Math.round((present / totalAttendance) * 100)}%`, TrendingUp, "bg-blue-100 text-blue-600", "From available check-ins"],
-    ["Students Recorded", String(activeStudents), Users, "bg-purple-100 text-purple-600", "In the demo attendance list"],
-    ["Avg. Class Duration", `${averageDuration} min`, Clock, "bg-orange-100 text-orange-600", "From your saved schedule"],
-    ["Completion Rate", `${lectures.length ? Math.round((completedLectures / lectures.length) * 100) : 0}%`, Target, "bg-green-100 text-green-600", "Classes marked complete"],
+    ["Overall Attendance", `${overallAttendance}%`, TrendingUp, "bg-blue-100 text-blue-600", "From real attendance records"],
+    ["Active Lectures", String(activeLectures), Users, "bg-purple-100 text-purple-600", "Currently in progress"],
+    ["Completed Lectures", String(completedLectures), Clock, "bg-orange-100 text-orange-600", "Lecture history"],
+    ["Delayed Lectures", String(analytics?.delayed_lectures ?? 0), Target, "bg-green-100 text-green-600", "Open delayed alerts"],
   ];
-
-  const distribution = ["Present", "Absent", "Late"].map((name) => ({
-    name,
-    value: attendanceRecords.filter((row) => row.status === name).length,
+  const distribution = [
+    { name: "Present/recorded", value: Math.round(overallAttendance) },
+    { name: "Not present", value: Math.max(0, 100 - Math.round(overallAttendance)) },
+  ];
+  const subjects = (analytics?.subject_wise || []).map((item) => ({
+    name: item.subject,
+    attendance: item.attendance_percentage,
   }));
-  const subjectGroups = new Map();
-  attendanceRecords.forEach((row) => {
-    const group = subjectGroups.get(row.lecture) || { name: row.lecture, total: 0, present: 0 };
-    group.total += 1;
-    if (row.status === "Present") group.present += 1;
-    subjectGroups.set(row.lecture, group);
-  });
-  const subjects = [...subjectGroups.values()].map(({ name, total, present: presentCount }) => ({
-    name,
-    attendance: Math.round((presentCount / total) * 100),
+  const healthScores = (analytics?.lecture_health_scores || []).map((item) => ({
+    month: item.subject || item.lecture_id.slice(0, 8),
+    attendance: item.score,
   }));
 
   return (
@@ -80,7 +53,7 @@ function Analytics() {
       <div>
         <h2 className="text-2xl font-bold text-slate-800">Teaching Insights</h2>
         <p className="mt-1 text-sm text-slate-500">Use attendance and class trends to plan follow-ups and support students.</p>
-        <p className="mt-2 text-xs text-slate-500">This prototype uses sample records stored in the browser; it is not connected to a school system.</p>
+        {loadError && <p role="alert" className="mt-2 text-sm text-red-700">{loadError}</p>}
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
@@ -98,15 +71,15 @@ function Analytics() {
 
       <div className="grid gap-6 xl:grid-cols-3">
         <section className="rounded-xl border border-slate-200 bg-white p-6 xl:col-span-2">
-          <h3 className="font-bold text-slate-800">Monthly Attendance Trend</h3>
-          <p className="mt-1 text-sm text-slate-500">Illustrative history, provided as a visual example</p>
+          <h3 className="font-bold text-slate-800">Lecture Health Scores</h3>
+          <p className="mt-1 text-sm text-slate-500">Explainable operational summaries, not teaching-quality judgments</p>
           <div className="mt-5 h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={illustrativeMonthlyTrend} margin={{ left: 4, right: 12 }}>
+              <LineChart data={healthScores} margin={{ left: 4, right: 12 }}>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} />
                 <XAxis dataKey="month" axisLine={false} tickLine={false} />
                 <YAxis domain={[60, 100]} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(value) => [`${value}%`, "Attendance"]} />
+                <Tooltip formatter={(value) => [`${value}/100`, "Health score"]} />
                 <Line type="monotone" dataKey="attendance" stroke="#2563eb" strokeWidth={3} dot={{ r: 4 }} isAnimationActive />
               </LineChart>
             </ResponsiveContainer>

@@ -1,11 +1,25 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search, Filter, Download, UserCheck, UserX, Clock3 } from "lucide-react";
-import { attendanceRecords } from "../data/demoRecords";
+import { getAttendance } from "../api/auth";
 import downloadCsv from "../utils/downloadCsv";
 import AttendanceAlerts from "./AttendanceAlerts";
 
 function Attendance() {
+  const [attendanceRecords, setAttendanceRecords] = useState([]);
+  const [loadError, setLoadError] = useState("");
+  useEffect(() => {
+    getAttendance()
+      .then((rows) => setAttendanceRecords(rows.map((row) => ({
+        student: row.student_id,
+        roll: row.student_id,
+        lecture: row.lecture_id,
+        date: row.marked_at ? new Date(row.marked_at).toLocaleDateString() : "Unknown",
+        time: row.marked_at ? new Date(row.marked_at).toLocaleTimeString() : "Unknown",
+        status: row.status ? `${row.status[0].toUpperCase()}${row.status.slice(1)}` : "Unknown",
+      }))))
+      .catch((error) => setLoadError(error.message));
+  }, []);
   const [searchParams, setSearchParams] = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get("q") || "");
   const [status, setStatus] = useState("All");
@@ -26,7 +40,7 @@ function Attendance() {
 
   const lectureOptions = useMemo(
     () => [...new Set(attendanceRecords.map((row) => row.lecture))],
-    []
+    [attendanceRecords]
   );
   const filtered = attendanceRecords.filter((row) =>
     `${row.student} ${row.roll} ${row.lecture}`
@@ -46,6 +60,11 @@ function Attendance() {
 
   return (
     <div className="space-y-6">
+      {loadError && (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {loadError}
+        </p>
+      )}
       <div
         role="tablist"
         aria-label="Attendance sections"

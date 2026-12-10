@@ -30,7 +30,8 @@ import {
 
 import StatCard from "../components/StatCard";
 import useTeacherProfile from "../components/useTeacherProfile";
-import { attendanceRecords, initialLectures } from "../data/demoRecords";
+import useAuth from "../components/useAuth";
+import { getDashboard, getLectures } from "../api/auth";
 
 function getWeekStart(offset, today) {
   const start = new Date(today);
@@ -65,27 +66,37 @@ function parseStartTime(value) {
 }
 
 function Dashboard() {
+  const { teacher } = useAuth();
   const { profile } = useTeacherProfile();
   const firstName = profile.name.trim().split(/\s+/)[0] || "Teacher";
   const [weekOffset, setWeekOffset] = useState(0);
   const [now] = useState(() => new Date());
-  const [lectures, setLectures] = useState(() => {
-    const savedLectures = window.localStorage.getItem("lectureiq-lectures");
-    return savedLectures ? JSON.parse(savedLectures) : initialLectures;
-  });
+  const [lectures, setLectures] = useState([]);
+  const [dashboard, setDashboard] = useState(null);
+  const [dashboardError, setDashboardError] = useState("");
   useEffect(() => {
-    const refreshLectures = () => {
-      const savedLectures = window.localStorage.getItem("lectureiq-lectures");
-      setLectures(savedLectures ? JSON.parse(savedLectures) : initialLectures);
-    };
-    window.addEventListener("storage", refreshLectures);
-    return () => window.removeEventListener("storage", refreshLectures);
-  }, []);
+    if (!teacher) return;
+    Promise.all([getDashboard(), getLectures()])
+      .then(([dashboardData, lectureData]) => {
+        setDashboard(dashboardData);
+        setLectures(lectureData.map((lecture) => ({
+          id: lecture.lecture_id,
+          subject: lecture.subject,
+          code: lecture.timetable_id,
+          date: lecture.start_time ? new Date(lecture.start_time).toLocaleDateString() : "Not started",
+          time: lecture.scheduled_start && lecture.scheduled_end
+            ? `${lecture.scheduled_start} - ${lecture.scheduled_end}`
+            : "Scheduled",
+          room: lecture.classroom_id,
+          status: lecture.status === "completed" ? "Completed" : lecture.status === "active" ? "Upcoming" : "Scheduled",
+        })));
+      })
+      .catch((error) => setDashboardError(error.message));
+  }, [teacher]);
 
-  const completedCount = lectures.filter((lecture) => lecture.status === "Completed").length;
-  const upcomingCount = lectures.length - completedCount;
-  const presentCount = attendanceRecords.filter((row) => row.status === "Present").length;
-  const attendanceRate = Math.round((presentCount / attendanceRecords.length) * 100);
+  const completedCount = dashboard?.completed_lectures ?? lectures.filter((lecture) => lecture.status === "Completed").length;
+  const upcomingCount = dashboard?.active_lectures ?? lectures.filter((lecture) => lecture.status !== "Completed").length;
+  const attendanceRate = dashboard?.attendance_percentage ?? 0;
   const visibleLectures = [...lectures]
     .sort((first, second) => {
       const firstDate = parseLectureDate(first.date)?.getTime() ?? Number.MAX_SAFE_INTEGER;
@@ -93,23 +104,21 @@ function Dashboard() {
       return firstDate - secondDate || parseStartTime(first.time) - parseStartTime(second.time);
     })
     .slice(0, 4);
-  const absentStudents = attendanceRecords.filter((row) => row.status === "Absent");
-  const lateStudents = attendanceRecords.filter((row) => row.status === "Late");
   const nextLecture = visibleLectures.find((lecture) => lecture.status !== "Completed");
   const alerts = [
     {
       title: "Attendance follow-up",
-      message: absentStudents.length
-        ? absentStudents.map((row) => `${row.student} is marked absent for ${row.lecture}.`).join(" ")
-        : "No absent students are flagged in the available records.",
+      message: dashboard?.attendance_records
+        ? `${dashboard.attendance_records} real attendance records are available.`
+        : "No attendance records are available yet.",
       time: "Attendance",
-      type: absentStudents.length ? "warning" : "success",
+      type: "success",
     },
     {
       title: "Late check-in",
-      message: lateStudents.length
-        ? lateStudents.map((row) => `${row.student} checked in at ${row.time}.`).join(" ")
-        : "No late arrivals are flagged in the available records.",
+      message: dashboard?.open_alerts
+        ? `${dashboard.open_alerts} open delayed lecture alerts need attention.`
+        : "No delayed lecture alerts are open.",
       time: "Check-in",
       type: lateStudents.length ? "warning" : "success",
     },
@@ -143,6 +152,11 @@ function Dashboard() {
 
   return (
     <div className="space-y-6 md:space-y-8">
+      {dashboardError && (
+        <p role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {dashboardError}
+        </p>
+      )}
 
       {/* Welcome Section */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
@@ -225,7 +239,7 @@ function Dashboard() {
         <StatCard
           title="Average Attendance"
           value={`${attendanceRate}%`}
-          description="From available demo check-ins"
+          description="From real attendance records"
           icon={Users}
           color="bg-purple-100 text-purple-600"
         />
@@ -242,7 +256,7 @@ function Dashboard() {
             </h3>
 
             <p className="mt-1 text-sm text-slate-500">
-              Classes saved in your schedule for the selected week
+              Real classes from your lecture and timetable data
             </p>
           </div>
 

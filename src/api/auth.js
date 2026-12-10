@@ -44,6 +44,11 @@ async function readResponse(response) {
   if (response.status === 204) return null;
   const contentType = response.headers.get("content-type") || "";
   if (contentType.includes("application/json")) return response.json();
+  if (
+    contentType.includes("text/csv") ||
+    contentType.includes("pdf") ||
+    contentType.includes("spreadsheet")
+  ) return response.blob();
   return null;
 }
 
@@ -149,6 +154,62 @@ export function logoutTeacher() {
       refresh: window.sessionStorage.getItem(REFRESH_TOKEN_KEY),
     }),
   });
+}
+
+export function apiRequest(path, options = {}) {
+  return request(path, options);
+}
+
+export function getDashboard() {
+  return request("/dashboard/");
+}
+
+export function getLectures(params = "") {
+  return request(`/lectures/${params}`);
+}
+
+export function getTimetables(params = "") {
+  return request(`/timetables/${params}`);
+}
+
+export function getClassrooms() {
+  return request("/classrooms/");
+}
+
+export function startLecture(payload) {
+  return request("/lectures/start/", { method: "POST", body: payload });
+}
+
+export function endLecture(lectureId) {
+  return request(`/lectures/${lectureId}/end/`, { method: "POST", body: {} });
+}
+
+export function getRotatingQr(lectureId) {
+  return request(`/qr/sessions/${lectureId}/`);
+}
+
+export function markAttendance(payload) {
+  return request("/attendance/mark/", { method: "POST", body: payload });
+}
+
+export function getAttendance(params = "") {
+  return request(`/attendance/${params}`);
+}
+
+export function verifyClassroomQr(payload) {
+  return request("/classrooms/verify-qr/", { method: "POST", body: payload });
+}
+
+export function getAnalytics() {
+  return request("/analytics/");
+}
+
+export function getAlerts() {
+  return request("/alerts/");
+}
+
+export function getReport(format = "csv") {
+  return request(`/reports/?format=${encodeURIComponent(format)}`);
 }
 
 export { saveTokens };

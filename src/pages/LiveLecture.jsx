@@ -14,6 +14,13 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { Link } from "react-router-dom";
+import {
+  endLecture,
+  getRotatingQr,
+  getTimetables,
+  startLecture,
+  verifyClassroomQr,
+} from "../api/auth";
 
 function LiveLecture() {
   const videoRef = useRef(null);
@@ -23,6 +30,63 @@ function LiveLecture() {
   const [scannedText, setScannedText] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const [readyToScan, setReadyToScan] = useState(false);
+  const [timetables, setTimetables] = useState([]);
+  const [selectedTimetableId, setSelectedTimetableId] = useState("");
+  const [activeLecture, setActiveLecture] = useState(null);
+  const [rotatingQr, setRotatingQr] = useState(null);
+
+  useEffect(() => {
+    getTimetables()
+      .then((rows) => setTimetables(rows))
+      .catch((error) => setErrorMessage(error.message));
+  }, []);
+
+  const processPermanentQr = async (qrToken) => {
+    if (!selectedTimetableId) {
+      setErrorMessage("Select a scheduled timetable before scanning.");
+      return;
+    }
+    try {
+      await verifyClassroomQr({
+        qr_token: qrToken,
+        timetable_id: selectedTimetableId,
+      });
+      const lecture = await startLecture({
+        timetable_id: selectedTimetableId,
+        qr_token: qrToken,
+      });
+      setActiveLecture(lecture);
+      setErrorMessage("");
+      const qr = await getRotatingQr(lecture.lecture_id);
+      setRotatingQr(qr);
+    } catch (error) {
+      setErrorMessage(error.message);
+    }
+  };
+
+  useEffect(() => {
+    if (!activeLecture?.lecture_id) return undefined;
+    const refresh = async () => {
+      try {
+        setRotatingQr(await getRotatingQr(activeLecture.lecture_id));
+      } catch (error) {
+        setErrorMessage(error.message);
+      }
+    };
+    const interval = window.setInterval(refresh, 15000);
+    return () => window.clearInterval(interval);
+  }, [activeLecture]);
+
+  const handleEndLecture = async () => {
+    if (!activeLecture?.lecture_id) return;
+    try {
+      await endLecture(activeLecture.lecture_id);
+      setActiveLecture(null);
+      setRotatingQr(null);
+    } catch (error) {
+      setErrorMessage(error.message);
+    }
+  };
 
   const startScanner = async () => {
     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
@@ -44,11 +108,12 @@ function LiveLecture() {
         videoRef.current,
         (result, error, controls) => {
           if (result) {
-            setScannedText(result.getText());
+            const text = result.getText();
+            setScannedText(text);
             setScannerActive(false);
-
             controls.stop();
             controlsRef.current = null;
+            processPermanentQr(text);
           }
         }
       );
@@ -161,6 +226,22 @@ function LiveLecture() {
           </div>
         </div>
 
+        <label className="block rounded-2xl border border-slate-200 bg-white p-5 text-sm font-semibold text-slate-700">
+          Scheduled timetable
+          <select
+            value={selectedTimetableId}
+            onChange={(event) => setSelectedTimetableId(event.target.value)}
+            className="mt-2 h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
+          >
+            <option value="">Select a timetable</option>
+            {timetables.map((timetable) => (
+              <option key={timetable.timetable_id} value={timetable.timetable_id}>
+                {timetable.subject} - {timetable.start_time} to {timetable.end_time}
+              </option>
+            ))}
+          </select>
+        </label>
+
         <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-between">
           <Link
             to="/dashboard"
@@ -172,6 +253,7 @@ function LiveLecture() {
           <button
             type="button"
             onClick={() => setReadyToScan(true)}
+            disabled={!selectedTimetableId}
             className="flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 font-semibold text-white transition hover:bg-blue-700"
           >
             Continue to QR scanner
@@ -321,6 +403,21 @@ function LiveLecture() {
                 and lecture check-in will be handled by the backend.
               </p>
 
+            </div>
+          )}
+
+          {activeLecture && rotatingQr && (
+            <div className="mt-5 rounded-xl border border-blue-200 bg-blue-50 p-5">
+              <h4 className="font-bold text-blue-900">Live attendance QR active</h4>
+              <p className="mt-2 break-all text-sm text-blue-800">{rotatingQr.token}</p>
+              <p className="mt-2 text-xs text-blue-700">Rotates every 15 seconds. Students must use their authenticated accounts.</p>
+              <button
+                type="button"
+                onClick={handleEndLecture}
+                className="mt-4 rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white"
+              >
+                End lecture
+              </button>
             </div>
           )}
 
