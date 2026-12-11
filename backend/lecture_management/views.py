@@ -614,6 +614,39 @@ class SubstituteRequestView(APIView):
         return Response(serialize(request_doc), status=201)
 
     def patch(self, request, request_id):
+        action = str(request.data.get("action", "")).strip().lower()
+
+        if action == "authorize":
+            if not require_role(request, "admin"):
+                return Response({"detail": "Administrator authorization required."}, status=403)
+            request_doc = substitute_requests_collection.find_one({
+                "request_id": request_id,
+                "status": "accepted_pending_authorization",
+            })
+            if not request_doc:
+                return Response({"detail": "Accepted substitute request not found."}, status=404)
+            now = datetime.now(timezone.utc)
+            lectures_collection.update_one(
+                {"lecture_id": request_doc["lecture_id"]},
+                {"$set": {
+                    "conducting_teacher_id": request_doc["substitute_teacher_id"],
+                    "substitute_authorized": True,
+                    "substitute_authorized_by": str(request.user.id),
+                    "substitute_authorized_at": now,
+                }},
+            )
+            history = request_doc.get("history", [])
+            history.append({
+                "status": "authorized",
+                "actor_id": str(request.user.id),
+                "created_at": now,
+            })
+            substitute_requests_collection.update_one(
+                {"request_id": request_id},
+                {"$set": {"status": "authorized", "history": history, "authorized_at": now}},
+            )
+            return Response({"request_id": request_id, "status": "authorized"})
+
         if not require_role(request, "teacher"):
             return Response({"detail": "Teacher access required."}, status=403)
         decision = str(request.data.get("decision", "")).strip().lower()
@@ -626,21 +659,16 @@ class SubstituteRequestView(APIView):
             return Response({"detail": "This request was not assigned to you."}, status=403)
         now = datetime.now(timezone.utc)
         if decision == "accepted":
-            lectures_collection.update_one(
-                {"lecture_id": request_doc["lecture_id"]},
-                {"$set": {
-                    "conducting_teacher_id": str(request.user.id),
-                    "substitute_authorized": True,
-                    "substitute_authorized_at": now,
-                }},
-            )
+            final_status = "accepted_pending_authorization"
+        else:
+            final_status = "declined"
         history = request_doc.get("history", [])
-        history.append({"status": decision, "actor_id": str(request.user.id), "created_at": now})
+        history.append({"status": final_status, "actor_id": str(request.user.id), "created_at": now})
         substitute_requests_collection.update_one(
             {"request_id": request_id},
-            {"$set": {"status": decision, "history": history, "decided_at": now}},
+            {"$set": {"status": final_status, "history": history, "decided_at": now}},
         )
-        return Response({"request_id": request_id, "status": decision})
+        return Response({"request_id": request_id, "status": final_status})
 
 
 class DashboardView(APIView):

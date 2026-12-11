@@ -25,6 +25,7 @@ function Login() {
   const [passwordHelpOpen, setPasswordHelpOpen] = useState(false);
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [accountRole, setAccountRole] = useState("teacher");
   const isRegistering = mode === "register";
 
   const goToWorkspace = () => {
@@ -47,6 +48,7 @@ function Login() {
           department: details.department,
           phone_number: details.phone_number,
           role: details.role,
+          ...(details.role === "student" ? { roll_number: details.roll_number } : {}),
           password: details.password,
           password_confirm: details.password_confirm,
         });
@@ -159,11 +161,30 @@ function Login() {
                 </label>
                 <label className="block text-sm font-semibold text-slate-700">
                   Account role
-                  <select name="role" required defaultValue="teacher" className={inputClass}>
+                  <select
+                    name="role"
+                    required
+                    value={accountRole}
+                    onChange={(event) => setAccountRole(event.target.value)}
+                    className={inputClass}
+                  >
                     <option value="teacher">Teacher</option>
                     <option value="student">Student</option>
                   </select>
                 </label>
+                {accountRole === "student" && (
+                  <label className="block text-sm font-semibold text-slate-700">
+                    Roll Number
+                    <input
+                      name="roll_number"
+                      type="text"
+                      required
+                      maxLength={120}
+                      className={inputClass}
+                      placeholder="Enter your roll number"
+                    />
+                  </label>
+                )}
                 <label className="block text-sm font-semibold text-slate-700">
                   Phone <span className="font-normal text-slate-400">Optional</span>
                   <span className="relative block">
@@ -220,7 +241,13 @@ function Login() {
             )}
 
             <button type="submit" disabled={isSubmitting} className="min-h-12 w-full rounded-lg bg-blue-600 px-4 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-wait disabled:opacity-60">
-              {isSubmitting ? "Please wait…" : isRegistering ? "Create teacher account" : "Sign in to workspace"}
+              {isSubmitting
+                ? "Please wait…"
+                : isRegistering
+                  ? accountRole === "student"
+                    ? "Create student account"
+                    : "Create teacher account"
+                  : "Sign in to workspace"}
             </button>
           </form>
 

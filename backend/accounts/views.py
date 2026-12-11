@@ -1,8 +1,7 @@
 
 from datetime import datetime, timezone as datetime_timezone
+import logging
 
-import jwt
-from django.conf import settings
 from django.contrib.auth import authenticate
 from django.utils import timezone
 from rest_framework import status
@@ -10,18 +9,25 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .authentication import JWTAuthentication
 from .models import User, RefreshTokenSession
 from .serializers import RegisterSerializer, UserSerializer
 from .tokens import (
-    ACCESS_TOKEN_LIFETIME,
-    REFRESH_TOKEN_LIFETIME,
-    authenticate_access_token,
-    create_token,
     create_token_pair,
     decode_token,
     hash_token,
 )
+from lecture_management.services.database import students_collection
+from uuid import uuid4
+
+logger = logging.getLogger(__name__)
+
+
+def get_student_record_filter(record, email, roll_number):
+    if record.get("_id") is not None:
+        return {"_id": record["_id"]}
+    if record.get("student_id") is not None:
+        return {"student_id": record["student_id"]}
+    return {"email": email, "roll_number": roll_number}
 
 
 def save_refresh_session(user, refresh_token):
@@ -58,6 +64,143 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
 
         user = serializer.save()
+        if user.role == "student":
+            try:
+                roll_number = serializer.validated_data["roll_number"].strip()
+                email = user.email.strip().lower()
+
+                matching_record = students_collection.find_one({
+                    "email": email,
+                    "roll_number": roll_number,
+                })
+
+                if matching_record:
+                    existing_user_id = matching_record.get("user_id")
+                    if existing_user_id not in (None, ""):
+                        if str(existing_user_id) != str(user.id):
+                            user.delete()
+                            return Response(
+                                {"detail": "This student record is already linked to another account."},
+                                status=status.HTTP_409_CONFLICT,
+                            )
+                    else:
+                        record_filter = get_student_record_filter(
+                            matching_record,
+                            email,
+                            roll_number,
+                        )
+                        result = students_collection.update_one(
+                            {
+                                **record_filter,
+                                "$or": [
+                                    {"user_id": {"$exists": False}},
+                                    {"user_id": None},
+                                    {"user_id": ""},
+                                ],
+                            },
+                            {"$set": {"user_id": str(user.id)}},
+                        )
+                        update_succeeded = (
+                            getattr(result, "matched_count", 1) > 0
+                            or getattr(result, "modified_count", 1) > 0
+                        )
+                        if not update_succeeded:
+                            latest_record = students_collection.find_one(
+                                record_filter,
+                            )
+                            latest_user_id = latest_record.get("user_id") if latest_record else None
+                            user.delete()
+                            if latest_user_id not in (None, ""):
+                                return Response(
+                                    {"detail": "This student record is already linked to another account."},
+                                    status=status.HTTP_409_CONFLICT,
+                                )
+                            return Response(
+                                {"detail": "The student record could not be linked."},
+                                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                            )
+                else:
+                    email_match = students_collection.find_one({"email": email})
+                    roll_match = students_collection.find_one({"roll_number": roll_number})
+
+                    if email_match or roll_match:
+                        if email_match and roll_match:
+                            email_id = email_match.get("_id") or email_match.get("student_id")
+                            roll_id = roll_match.get("_id") or roll_match.get("student_id")
+                            same_record = email_id is not None and email_id == roll_id
+                            if same_record:
+                                existing_user_id = email_match.get("user_id")
+                                if existing_user_id not in (None, ""):
+                                    if str(existing_user_id) != str(user.id):
+                                        user.delete()
+                                        return Response(
+                                            {"detail": "This student record is already linked to another account."},
+                                            status=status.HTTP_409_CONFLICT,
+                                        )
+                                else:
+                                    record_filter = get_student_record_filter(
+                                        email_match,
+                                        email,
+                                        roll_number,
+                                    )
+                                    result = students_collection.update_one(
+                                        {
+                                            **record_filter,
+                                            "$or": [
+                                                {"user_id": {"$exists": False}},
+                                                {"user_id": None},
+                                                {"user_id": ""},
+                                            ],
+                                        },
+                                        {"$set": {"user_id": str(user.id)}},
+                                    )
+                                    if getattr(result, "matched_count", 1) == 0:
+                                        user.delete()
+                                        return Response(
+                                            {"detail": "The student record could not be linked."},
+                                            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                                        )
+                                matching_record = email_match
+                            else:
+                                user.delete()
+                                return Response(
+                                    {
+                                        "detail": "Email and roll number identify conflicting student records."
+                                    },
+                                    status=status.HTTP_409_CONFLICT,
+                                )
+                        else:
+                            user.delete()
+                            return Response(
+                                {
+                                    "detail": "The supplied email or roll number conflicts with an existing student record."
+                                },
+                                status=status.HTTP_409_CONFLICT,
+                            )
+                    else:
+                        result = students_collection.insert_one({
+                            "student_id": str(uuid4()),
+                            "user_id": str(user.id),
+                            "full_name": user.full_name,
+                            "email": email,
+                            "roll_number": roll_number,
+                            "department": user.department,
+                            "is_active": True,
+                            "created_at": datetime.now(datetime_timezone.utc),
+                        })
+                        if not getattr(result, "acknowledged", True):
+                            user.delete()
+                            return Response(
+                                {"detail": "The student record could not be created."},
+                                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                            )
+            except Exception as error:
+                logger.exception("Student MongoDB record could not be created: %s", type(error).__name__)
+                user.delete()
+                return Response(
+                    {"detail": "Student registration could not be completed because the student database is unavailable."},
+                    status=status.HTTP_503_SERVICE_UNAVAILABLE,
+                )
         response_data = issue_token_response(user)
 
         return Response(response_data, status=status.HTTP_201_CREATED)

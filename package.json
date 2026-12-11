@@ -6,8 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
+    "lint": "oxlint src",
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "test:backend": "python backend\\manage.py test",
+    "test:all": "npm run test:backend && npm run test:e2e"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.3.5",
@@ -20,6 +23,7 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",

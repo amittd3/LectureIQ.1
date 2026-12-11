@@ -120,7 +120,7 @@ function Dashboard() {
         ? `${dashboard.open_alerts} open delayed lecture alerts need attention.`
         : "No delayed lecture alerts are open.",
       time: "Check-in",
-      type: lateStudents.length ? "warning" : "success",
+      type: dashboard?.open_alerts ? "warning" : "success",
     },
     {
       title: "Next scheduled class",

@@ -11,6 +11,8 @@ load_dotenv(BASE_DIR.parent / ".env")
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
 if not SECRET_KEY:
     raise RuntimeError("DJANGO_SECRET_KEY is missing from the root .env file.")
+if len(SECRET_KEY.strip().encode("utf-8")) < 32:
+    raise RuntimeError("DJANGO_SECRET_KEY must contain at least 32 bytes.")
 
 DEBUG = os.getenv("DJANGO_DEBUG", "True").lower() == "true"
 
@@ -98,6 +100,10 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+MONGODB_AUTO_INDEXES = (
+    os.getenv("MONGODB_AUTO_INDEXES", "True").strip().lower() == "true"
+)
 
 CORS_ALLOWED_ORIGINS = [
     origin.strip()

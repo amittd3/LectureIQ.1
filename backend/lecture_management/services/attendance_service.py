@@ -1,9 +1,12 @@
 
 from datetime import datetime, timezone
+import logging
 from uuid import uuid4
 
 from .database import attendance_collection, lectures_collection
 from .student_service import get_student_by_id
+
+logger = logging.getLogger(__name__)
 
 
 def mark_attendance(student_id, lecture_id):
@@ -23,14 +26,6 @@ def mark_attendance(student_id, lecture_id):
         return None
 
     # Check whether attendance is already marked
-    existing_attendance = attendance_collection.find_one({
-        "student_id": student_id,
-        "lecture_id": lecture_id
-    })
-
-    if existing_attendance:
-        return None
-
     # Verify that the student is enrolled in this classroom
     from .database import enrollments_collection
 
@@ -53,8 +48,22 @@ def mark_attendance(student_id, lecture_id):
         "source": "qr_code"
     }
 
-    result = attendance_collection.insert_one(attendance)
+    try:
+        result = attendance_collection.update_one(
+            {
+                "student_id": student_id,
+                "lecture_id": lecture_id,
+            },
+            {
+                "$setOnInsert": attendance,
+            },
+            upsert=True,
+        )
+    except Exception as error:
+        logger.exception("Atomic attendance write failed: %s", type(error).__name__)
+        return None
 
-    attendance["_id"] = str(result.inserted_id)
+    if result.upserted_id is None:
+        return None
 
     return attendance

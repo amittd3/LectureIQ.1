@@ -1,43 +1,27 @@
+import logging
+import sys
+
+from django.conf import settings
+
 from django.apps import AppConfig
+
+logger = logging.getLogger(__name__)
 
 
 class LectureManagementConfig(AppConfig):
     name = 'lecture_management'
 
     def ready(self):
-        from .services.database import (
-            attendance_collection,
-            classrooms_collection,
-            enrollments_collection,
-            lectures_collection,
-            substitute_requests_collection,
-            timetables_collection,
-            qr_sessions_collection,
-        )
+        if "test" in sys.argv:
+            return
+        if not getattr(settings, "MONGODB_AUTO_INDEXES", True):
+            return
 
-        try:
-            classrooms_collection.create_index("classroom_id", unique=True)
-            timetables_collection.create_index(
-                [("teacher_id", 1), ("days", 1), ("start_time", 1)],
+        from .services.database import initialize_mongodb_indexes
+
+        result = initialize_mongodb_indexes()
+        if isinstance(result, Exception):
+            logger.warning(
+                "MongoDB index initialization unavailable: %s",
+                type(result).__name__,
             )
-            lectures_collection.create_index("lecture_id", unique=True)
-            lectures_collection.create_index(
-                [("timetable_id", 1), ("status", 1)],
-            )
-            enrollments_collection.create_index(
-                [("student_id", 1), ("classroom_id", 1)],
-                unique=True,
-            )
-            attendance_collection.create_index(
-                [("student_id", 1), ("lecture_id", 1)],
-                unique=True,
-            )
-            qr_sessions_collection.create_index("session_id", unique=True)
-            qr_sessions_collection.create_index(
-                [("lecture_id", 1), ("active", 1), ("expires_at", 1)],
-            )
-            substitute_requests_collection.create_index("request_id", unique=True)
-        except Exception as error:
-            # MongoDB remains optional for Django startup, but API operations
-            # report database errors explicitly instead of silently succeeding.
-            print(f"MongoDB index initialization unavailable: {type(error).__name__}")

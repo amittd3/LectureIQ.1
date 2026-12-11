@@ -15,7 +15,7 @@ class UserSerializer(serializers.ModelSerializer):
             "department",
             "phone_number",
         ]
-        read_only_fields = ["id"]
+        read_only_fields = ["id", "role"]
 
 
 class RegisterSerializer(serializers.ModelSerializer):
@@ -28,6 +28,12 @@ class RegisterSerializer(serializers.ModelSerializer):
         write_only=True,
         style={"input_type": "password"},
     )
+    roll_number = serializers.CharField(
+        required=False,
+        allow_blank=True,
+        trim_whitespace=True,
+        max_length=120,
+    )
     role = serializers.ChoiceField(choices=["teacher", "student"], required=False, default="teacher")
 
     class Meta:
@@ -39,6 +45,7 @@ class RegisterSerializer(serializers.ModelSerializer):
             "department",
             "phone_number",
             "role",
+            "roll_number",
             "password",
             "password_confirm",
         ]
@@ -48,10 +55,22 @@ class RegisterSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({
                 "password_confirm": "Passwords do not match."
             })
+
+        attrs["email"] = attrs["email"].strip().lower()
+        role = attrs.get("role", "teacher")
+        roll_number = attrs.get("roll_number", "").strip()
+
+        if role == "student" and not roll_number:
+            raise serializers.ValidationError({
+                "roll_number": "Roll number is required for student registration."
+            })
+
+        attrs["roll_number"] = roll_number
         return attrs
 
     def create(self, validated_data):
         validated_data.pop("password_confirm")
+        validated_data.pop("roll_number", None)
         password = validated_data.pop("password")
         role = validated_data.pop("role", "teacher")
 
