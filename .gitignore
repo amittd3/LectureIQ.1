@@ -31,3 +31,7 @@ test-results/
 *.njsproj
 *.sln
 *.sw?
+
+# Django deployment-generated files
+backend/staticfiles/
+backend/config/settings.py.backup
